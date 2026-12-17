@@ -1,5 +1,5 @@
 
-const PAYMENT_API = "YOUR_CLOUDFLARE_WORKER_URL";
+const PAYMENT_API = "https://friendclean.jacobpaul6922.workers.dev";
 
 async function startPayment(plan, currency = "KES") {
   const email = prompt("Enter your email address:");
