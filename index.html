@@ -1,181 +1,250 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10251c">
-<title>FriendClean - Manage Your Friends</title>
+<meta name="theme-color" content="#101827">
+<title>FriendClean - Manage Your Connections</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f7f4;color:#172b21}
-header{background:#10251c;color:white;padding:28px 18px;text-align:center}
-.logo{font-size:30px;font-weight:bold;color:#65e6a0}
-header p{color:#d1e5d8;font-size:14px}
-main{max-width:650px;margin:25px auto;padding:0 16px}
-.card{background:white;padding:22px;margin-bottom:17px;border-radius:15px;box-shadow:0 3px 14px #0000000d}
-h2{font-size:19px;margin-top:0}
-button,.upload{display:block;width:100%;padding:14px;border:0;border-radius:9px;background:#167b4b;color:white;font-size:15px;font-weight:bold;cursor:pointer;text-align:center;margin-top:12px}
-button.secondary{background:#e6f2eb;color:#145b38}
-button:disabled{opacity:.5}
+body{margin:0;background:#f3f6fb;color:#172033;font-family:Arial,sans-serif}
+header{background:#101827;color:white;padding:25px 18px;text-align:center}
+header h1{margin:0;font-size:30px}
+header p{color:#cbd5e1;margin:9px 0 0}
+main{max-width:760px;margin:24px auto;padding:0 15px}
+.card{background:white;padding:20px;border-radius:15px;margin-bottom:17px;box-shadow:0 3px 14px #0000000c}
+h2{font-size:19px;margin:0 0 13px}
+button,.upload{background:#2563eb;color:white;border:0;padding:12px 16px;border-radius:9px;font-weight:bold;cursor:pointer;display:inline-block}
+button:disabled{opacity:.45;cursor:not-allowed}
+.secondary{background:#e7edf7;color:#172033}
+.premium{background:#172554;color:white}
 input[type=file]{display:none}
-input[type=search]{width:100%;padding:13px;border:1px solid #ccd8d0;border-radius:9px;font-size:15px}
-.friend{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf0ed}
+input[type=search]{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#eff6ff;padding:15px 8px;text-align:center;border-radius:10px}
+.stat strong{display:block;font-size:23px;color:#1d4ed8}
+.stat span{font-size:12px;color:#475569}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tab{background:#e7edf7;color:#172033}
+.tab.active{background:#2563eb;color:white}
+.friend{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #edf0f4}
+.friend:last-child{border:0}
 .friend input{width:19px;height:19px}
-.friend span{overflow-wrap:anywhere}
-.small{font-size:13px;color:#64766a;line-height:1.6}
-#results{margin-top:15px}
-.stat{font-size:14px;color:#176b43;font-weight:bold}
-footer{text-align:center;padding:25px;color:#718078;font-size:12px}
+.avatar{background:#dbeafe;color:#1d4ed8;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:bold}
+.name{flex:1;font-weight:bold;overflow-wrap:anywhere}
+.date{font-size:11px;color:#64748b}
+#message{font-size:14px;color:#475569;margin-top:12px}
+.notice{font-size:13px;line-height:1.6;color:#64748b}
+footer{text-align:center;padding:25px;color:#64748b;font-size:12px}
 </style>
 </head>
 <body>
 <header>
-<div class="logo">♻ FriendClean</div>
-<h1>Clean Your Friends List.</h1>
-<p>A smarter way to review your social connections.</p>
+<h1>FriendClean</h1>
+<p>Take control of your social connections.</p>
 </header>
+
 <main>
 <section class="card">
-<h2>Welcome to FriendClean</h2>
-<p>Take control of your social connections. Import your Facebook friends list, search names, select people for review and organise your list.</p>
-<p class="small">Your uploaded file is processed locally in your browser. FriendClean does not request your Facebook password.</p>
+<h2>Import Your Facebook Friends</h2>
+<p class="notice">Select the friends JSON file from your downloaded Facebook information. Your data is processed in this browser.</p>
+<label class="upload" for="file">Import Friends List</label>
+<input id="file" type="file" accept=".json,application/json">
+<p id="message">No friends list imported yet.</p>
 </section>
+
 <section class="card">
-<h2>1. Import Friends List</h2>
-<p class="small">Download your Facebook friends information and select the friends list file (HTML or JSON).</p>
-<label class="upload" for="file">Choose Friends File</label>
-<input type="file" id="file" accept=".html,.json">
-<p id="fileStatus" class="small">No file selected.</p>
+<h2>Your Dashboard</h2>
+<div class="stats">
+<div class="stat"><strong id="total">0</strong><span>Total friends</span></div>
+<div class="stat"><strong id="selected">0</strong><span>Selected</span></div>
+<div class="stat"><strong id="shown">0</strong><span>Displayed</span></div>
+</div>
 </section>
+
 <section class="card">
-<h2>2. Find Friends</h2>
-<input type="search" id="search" placeholder="Search friends by name..." disabled>
-<div id="stats" class="stat"></div>
-<div id="results"></div>
+<h2>Manage Connections</h2>
+<input id="search" type="search" placeholder="Search friends by name..." disabled>
+<div class="tabs">
+<button class="tab active" data-filter="all" disabled>All</button>
+<button class="tab" data-filter="recent" disabled>Recently added</button>
+<button class="tab" data-filter="selected" disabled>Selected</button>
+</div>
+<div id="list"><p class="notice">Import your friends list to begin.</p></div>
+<p class="notice">Select the people you want to review. Selection does not remove anyone from Facebook.</p>
+<button id="export" disabled>Export Selected List</button>
+<button id="clear" class="secondary" disabled>Clear Selection</button>
 </section>
-<section class="card">
-<h2>3. Organise Your Selection</h2>
-<p class="small">Select the friends you want to review.</p>
-<button id="selectAll" class="secondary" disabled>Select All Visible</button>
-<button id="clearAll" class="secondary" disabled>Clear Selection</button>
-<p id="selectedCount" class="stat">0 selected</p>
-<button id="export" disabled>Export Selected Friends</button>
+
+<section class="card premium">
+<h2>FriendClean Premium</h2>
+<p>We're preparing advanced friend-management tools for our global community.</p>
+<ul>
+<li>Advanced connection filters</li>
+<li>Detailed management reports</li>
+<li>Enhanced selection tools</li>
+<li>Future premium features</li>
+</ul>
+<button class="secondary" disabled>Premium — Coming Soon</button>
+<p class="notice" style="color:#cbd5e1">No payment is collected in this beta version.</p>
 </section>
+
 <section class="card">
-<h2>4. Your Privacy Matters</h2>
-<p class="small">FriendClean does not log into Facebook, collect passwords or automatically remove friends. You remain in control of all decisions and actions on Facebook.</p>
-<button class="secondary" id="reset">Clear All Imported Data</button>
+<h2>Your Privacy Matters</h2>
+<p class="notice">FriendClean processes imported files locally in your browser. It does not send your friends list to a FriendClean server. Do not share your Facebook password or login details.</p>
 </section>
 </main>
-<footer>FriendClean Global © 2026<br>Clean connections. Better experiences.</footer>
+
+<footer>FriendClean © 2026 | Built for a cleaner social experience.</footer>
+
 <script>
-const fileInput=document.getElementById('file');
-const search=document.getElementById('search');
-const results=document.getElementById('results');
-const stats=document.getElementById('stats');
-const selectedCount=document.getElementById('selectedCount');
 let friends=[];
 let selected=new Set();
+let filter="all";
 
-function cleanName(value){
-return String(value||'').replace(/\s+/g,' ').trim();
+const $=id=>document.getElementById(id);
+
+function extractFriends(data){
+ const found=[];
+ const seen=new Set();
+
+ function walk(value){
+  if(!value || typeof value!=="object") return;
+
+  if(Array.isArray(value)){
+   value.forEach(walk);
+   return;
+  }
+
+  const name=value.name;
+  if(typeof name==="string" && name.trim()){
+   const key=name.trim().toLowerCase()+"|"+(value.timestamp||"");
+   if(!seen.has(key)){
+    seen.add(key);
+    found.push({
+     name:name.trim(),
+     timestamp:Number(value.timestamp)||0
+    });
+   }
+  }
+
+  Object.values(value).forEach(walk);
+ }
+ walk(data);
+ return found;
 }
-function addFriend(name){
-name=cleanName(name);
-if(name&&name.length<150&&!friends.some(f=>f.name.toLowerCase()===name.toLowerCase())){
-friends.push({name});
-}
-}
-function parseData(data){
-if(Array.isArray(data)){
-data.forEach(item=>{
-if(typeof item==='string')addFriend(item);
-else if(item&&typeof item==='object')addFriend(item.name||item.title||item.friend_name||item.value);
+
+$("file").addEventListener("change",async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+
+ if(!file.name.toLowerCase().endsWith(".json")){
+  $("message").textContent="Please select a JSON file. Extract ZIP downloads first.";
+  return;
+ }
+
+ try{
+  const data=JSON.parse(await file.text());
+  friends=extractFriends(data);
+  selected.clear();
+
+  if(!friends.length){
+   $("message").textContent="No friends found. Please select the correct Facebook friends JSON file.";
+   update();
+   return;
+  }
+
+  $("message").textContent="Successfully imported "+friends.length+" friends.";
+  $("search").disabled=false;
+  $("export").disabled=false;
+  $("clear").disabled=false;
+  document.querySelectorAll(".tab").forEach(b=>b.disabled=false);
+  update();
+ }catch(err){
+  $("message").textContent="Could not read this file. Please check that it is valid JSON.";
+ }
 });
-}else if(data&&typeof data==='object'){
-Object.values(data).forEach(value=>{
-if(Array.isArray(value))parseData(value);
+
+function update(){
+ const query=$("search").value.toLowerCase().trim();
+
+ let items=friends.filter(f=>f.name.toLowerCase().includes(query));
+
+ if(filter==="selected") items=items.filter(f=>selected.has(f.name));
+ if(filter==="recent"){
+  const recent=Date.now()/1000-90*24*60*60;
+  items=items.filter(f=>f.timestamp>=recent);
+ }
+
+ $("total").textContent=friends.length;
+ $("selected").textContent=selected.size;
+ $("shown").textContent=items.length;
+
+ $("list").innerHTML="";
+
+ if(!items.length){
+  $("list").innerHTML="<p class='notice'>No matching friends found.</p>";
+  return;
+ }
+
+ items.sort((a,b)=>a.name.localeCompare(b.name));
+
+ items.forEach(f=>{
+  const row=document.createElement("div");
+  row.className="friend";
+
+  const check=document.createElement("input");
+  check.type="checkbox";
+  check.checked=selected.has(f.name);
+  check.addEventListener("change",()=>{
+   if(check.checked)selected.add(f.name);
+   else selected.delete(f.name);
+   update();
+  });
+
+  const avatar=document.createElement("div");
+  avatar.className="avatar";
+  avatar.textContent=f.name.charAt(0).toUpperCase();
+
+  const name=document.createElement("div");
+  name.className="name";
+  name.textContent=f.name;
+
+  row.append(check,avatar,name);
+  $("list").appendChild(row);
+ });
+}
+
+$("search").addEventListener("input",update);
+
+document.querySelectorAll(".tab").forEach(button=>{
+ button.addEventListener("click",()=>{
+  filter=button.dataset.filter;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  update();
+ });
 });
-}
-}
-fileInput.addEventListener('change',async()=>{
-const file=fileInput.files[0];
-if(!file)return;
-document.getElementById('fileStatus').textContent='Reading file...';
-friends=[];selected.clear();
-try{
-const content=await file.text();
-if(file.name.toLowerCase().endsWith('.json'))parseData(JSON.parse(content));
-else{
-const doc=new DOMParser().parseFromString(content,'text/html');
-doc.querySelectorAll('a').forEach(a=>addFriend(a.textContent));
-}
-if(!friends.length){
-document.getElementById('fileStatus').textContent='No friend names found. Please check that this is your Facebook friends list file.';
-return;
-}
-search.disabled=false;
-document.getElementById('selectAll').disabled=false;
-document.getElementById('clearAll').disabled=false;
-document.getElementById('export').disabled=false;
-document.getElementById('fileStatus').textContent='Successfully imported '+friends.length+' friends.';
-render();
-}catch(error){
-document.getElementById('fileStatus').textContent='Unable to read this file. Please try another friends list export.';
-}
+
+$("clear").addEventListener("click",()=>{
+ selected.clear();
+ update();
 });
-function render(){
-const query=search.value.toLowerCase().trim();
-const visible=friends.filter(f=>f.name.toLowerCase().includes(query));
-stats.textContent='Total friends imported: '+friends.length+' | Showing: '+visible.length;
-results.innerHTML='';
-if(!visible.length)results.textContent='No matching friends found.';
-else visible.forEach(friend=>{
-const index=friends.indexOf(friend);
-const label=document.createElement('label');
-label.className='friend';
-const checkbox=document.createElement('input');
-checkbox.type='checkbox';
-checkbox.checked=selected.has(index);
-checkbox.addEventListener('change',()=>{
-checkbox.checked?selected.add(index):selected.delete(index);
-updateCount();
+
+$("export").addEventListener("click",()=>{
+ if(!selected.size)return;
+
+ const rows=["Friend name",...Array.from(selected)];
+ const csv=rows.map(name=>'"'+name.replace(/"/g,'""')+'"').join("\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="FriendClean-selected-friends.csv";
+ link.click();
+ URL.revokeObjectURL(url);
 });
-const name=document.createElement('span');
-name.textContent=friend.name;
-label.append(checkbox,name);
-results.append(label);
-});
-updateCount();
-}
-function updateCount(){selectedCount.textContent=selected.size+' friends selected';}
-search.addEventListener('input',render);
-document.getElementById('selectAll').onclick=()=>{
-friends.forEach((f,i)=>{
-if(f.name.toLowerCase().includes(search.value.toLowerCase().trim()))selected.add(i);
-});
-render();
-};
-document.getElementById('clearAll').onclick=()=>{selected.clear();render();};
-document.getElementById('export').onclick=()=>{
-if(!selected.size)return;
-const names=[...selected].map(i=>friends[i].name);
-const csv='Name\n'+names.map(n=>'"'+n.replace(/"/g,'""')+'"').join('\n');
-const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-const url=URL.createObjectURL(blob);
-const a=document.createElement('a');
-a.href=url;a.download='FriendClean-selected-friends.csv';a.click();
-URL.revokeObjectURL(url);
-};
-document.getElementById('reset').onclick=()=>{
-if(!confirm('Clear all imported friends and selections?'))return;
-friends=[];selected.clear();search.value='';search.disabled=true;fileInput.value='';
-document.getElementById('fileStatus').textContent='No file selected.';
-document.getElementById('selectAll').disabled=true;
-document.getElementById('clearAll').disabled=true;
-document.getElementById('export').disabled=true;
-results.innerHTML='';stats.textContent='';updateCount();
-};
 </script>
 </body>
 </html>
