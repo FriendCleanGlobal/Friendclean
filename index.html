@@ -116,18 +116,6 @@ FriendClean © 2026 | Built for a cleaner social experience.
 <a href="privacy.html">Privacy Policy</a> |
 <a href="mailto:jacobpaul6922@gmail.com">Contact Support</a>
 </footer>
-
-  
-  
-    
-      "https://friendclean.jacobpaul6922.workers.dev/initialize",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, plan, currency })
-      }
-    );
-
     const data = await response.json();
 
     if (data.authorization_url) {
