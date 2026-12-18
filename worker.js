@@ -34,23 +34,12 @@ export default {
     if (url.pathname === "/initialize" && request.method === "POST") {
       try {
         const body = await request.json();
-        const plans = {
-          monthly: 599,
-          annual: 3999
-        };
-
+        const plans = { monthly: 599, annual: 3999 };
         const amount = plans[body.plan];
 
-        if (!amount) {
+        if (!amount || !body.email || !body.email.includes("@")) {
           return Response.json(
-            { error: "Invalid subscription plan" },
-            { status: 400, headers }
-          );
-        }
-
-        if (!body.email || !body.email.includes("@")) {
-          return Response.json(
-            { error: "Valid email required" },
+            { error: "Invalid plan or email" },
             { status: 400, headers }
           );
         }
@@ -67,12 +56,8 @@ export default {
               email: body.email,
               amount,
               currency: "USD",
-              callback_url:
-                "https://friendcleanglobal.github.io/Friendclean/",
-              metadata: {
-                app: "FriendClean",
-                plan: body.plan
-              }
+              callback_url: APP_ORIGIN + "/Friendclean/",
+              metadata: { app: "FriendClean", plan: body.plan }
             })
           }
         );
@@ -81,19 +66,17 @@ export default {
 
         if (!result.status) {
           return Response.json(
-            { error: result.message || "Payment initialization failed" },
+            { error: result.message || "Payment failed" },
             { status: 400, headers }
           );
         }
 
-        return Response.json(
-          {
-            authorization_url: result.data.authorization_url,
-            reference: result.data.reference
-          },
-          { headers }
-        );
-      } catch (error) {
+        return Response.json({
+          authorization_url: result.data.authorization_url,
+          reference: result.data.reference
+        }, { headers });
+
+      } catch {
         return Response.json(
           { error: "Unable to initialize payment" },
           { status: 500, headers }
@@ -106,13 +89,14 @@ export default {
 
       if (!reference) {
         return Response.json(
-          { error: "Payment reference required" },
+          { error: "Reference required" },
           { status: 400, headers }
         );
       }
 
-      const payment = await fetch(
-        `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      const response = await fetch(
+        "https://api.paystack.co/transaction/verify/" +
+        encodeURIComponent(reference),
         {
           headers: {
             Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`
@@ -120,7 +104,7 @@ export default {
         }
       );
 
-      const result = await payment.json();
+      const result = await response.json();
 
       if (!result.status || result.data?.status !== "success") {
         return Response.json(
@@ -129,20 +113,15 @@ export default {
         );
       }
 
-      return Response.json(
-        {
-          success: true,
-          plan: result.data.metadata?.plan,
-          reference: result.data.reference,
-          amount: result.data.amount,
-          currency: result.data.currency
-        },
-        { headers }
-      );
+      return Response.json({
+        success: true,
+        plan: result.data.metadata?.plan,
+        reference: result.data.reference
+      }, { headers });
     }
 
     return Response.json(
-      { error: "FriendClean payment service is running" },
+      { message: "FriendClean payment service is running" },
       { headers }
     );
   }
