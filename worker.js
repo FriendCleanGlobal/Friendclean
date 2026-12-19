@@ -1,47 +1,54 @@
 
 const APP_ORIGIN = "https://friendcleanglobal.github.io";
+const APP_CALLBACK = APP_ORIGIN + "/Friendclean/";
+
+const PLANS = {
+  monthly: 599,
+  annual: 3999
+};
+
+function json(data, status, headers) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers
+  });
+}
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+
     const headers = {
       "Access-Control-Allow-Origin": APP_ORIGIN,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
     };
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers });
+      return new Response(null, { status: 204, headers });
+    }
+
+    if (origin !== APP_ORIGIN) {
+      return json({ error: "Origin not allowed" }, 403, headers);
+    }
+
+    if (!env.PAYSTACK_SECRET_KEY) {
+      return json({ error: "Payment configuration missing" }, 500, headers);
     }
 
     const url = new URL(request.url);
 
-    if (origin !== APP_ORIGIN) {
-      return Response.json(
-        { error: "Origin not allowed" },
-        { status: 403, headers }
-      );
-    }
-
-    if (!env.PAYSTACK_SECRET_KEY) {
-      return Response.json(
-        { error: "Payment configuration missing" },
-        { status: 500, headers }
-      );
-    }
-
     if (url.pathname === "/initialize" && request.method === "POST") {
       try {
         const body = await request.json();
-        const plans = { monthly: 599, annual: 3999 };
-        const amount = plans[body.plan];
+        const plan = body.plan;
+        const email = String(body.email || "").trim();
+        const amount = PLANS[plan];
 
-        if (!amount || !body.email || !body.email.includes("@")) {
-          return Response.json(
-            { error: "Invalid plan or email" },
-            { status: 400, headers }
-          );
+        if (!amount || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json({ error: "Invalid plan or email" }, 400, headers);
         }
 
         const payment = await fetch(
@@ -53,76 +60,95 @@ export default {
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
-              email: body.email,
+              email,
               amount,
               currency: "USD",
-              callback_url: APP_ORIGIN + "/Friendclean/",
-              metadata: { app: "FriendClean", plan: body.plan }
+              callback_url: APP_CALLBACK,
+              metadata: {
+                app: "FriendClean",
+                plan
+              }
             })
           }
         );
 
         const result = await payment.json();
 
-        if (!result.status) {
-          return Response.json(
-            { error: result.message || "Payment failed" },
-            { status: 400, headers }
-          );
+        if (!payment.ok || !result.status || !result.data?.authorization_url) {
+          return json({
+            error: result.message || "Paystack could not initialize payment"
+          }, 400, headers);
         }
 
-        return Response.json({
+        return json({
           authorization_url: result.data.authorization_url,
           reference: result.data.reference
-        }, { headers });
+        }, 200, headers);
 
-      } catch {
-        return Response.json(
-          { error: "Unable to initialize payment" },
-          { status: 500, headers }
-        );
+      } catch (error) {
+        return json({
+          error: "Unable to initialize payment"
+        }, 500, headers);
       }
     }
 
     if (url.pathname === "/verify" && request.method === "GET") {
-      const reference = url.searchParams.get("reference");
+      try {
+        const reference = url.searchParams.get("reference");
 
-      if (!reference) {
-        return Response.json(
-          { error: "Reference required" },
-          { status: 400, headers }
-        );
-      }
-
-      const response = await fetch(
-        "https://api.paystack.co/transaction/verify/" +
-        encodeURIComponent(reference),
-        {
-          headers: {
-            Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`
-          }
+        if (!reference) {
+          return json({ error: "Reference required" }, 400, headers);
         }
-      );
 
-      const result = await response.json();
-
-      if (!result.status || result.data?.status !== "success") {
-        return Response.json(
-          { success: false, message: "Payment not verified" },
-          { status: 400, headers }
+        const response = await fetch(
+          "https://api.paystack.co/transaction/verify/" +
+          encodeURIComponent(reference),
+          {
+            headers: {
+              Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`
+            }
+          }
         );
-      }
 
-      return Response.json({
-        success: true,
-        plan: result.data.metadata?.plan,
-        reference: result.data.reference
-      }, { headers });
+        const result = await response.json();
+
+        if (!response.ok || !result.status || result.data?.status !== "success") {
+          return json({
+            success: false,
+            message: "Payment not verified"
+          }, 400, headers);
+        }
+
+        const paidPlan = result.data.metadata?.plan;
+        const expectedAmount = PLANS[paidPlan];
+
+        if (
+          result.data.currency !== "USD" ||
+          result.data.amount !== expectedAmount ||
+          result.data.metadata?.app !== "FriendClean"
+        ) {
+          return json({
+            success: false,
+            message: "Payment details do not match"
+          }, 400, headers);
+        }
+
+        return json({
+          success: true,
+          plan: paidPlan,
+          reference: result.data.reference
+        }, 200, headers);
+
+      } catch (error) {
+        return json({
+          success: false,
+          message: "Unable to verify payment"
+        }, 500, headers);
+      }
     }
 
-    return Response.json(
-      { message: "FriendClean payment service is running" },
-      { headers }
-    );
+    return json({
+      message: "FriendClean payment service is running"
+    }, 200, headers);
   }
 };
