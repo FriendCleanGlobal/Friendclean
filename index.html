@@ -264,22 +264,6 @@ $("export").addEventListener("click",()=>{
  link.click();
  URL.revokeObjectURL(url);
 });
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, plan, currency })
-      }
-    );
-
-    const data = await response.json();
-
-    if (data.authorization_url) {
-      window.location.href = data.authorization_url;
-    } else {
-      alert(data.message || "Payment could not be started.");
-    }
-  } catch (error) {
-    alert("Payment connection failed. Please try again.");
-  }
-}
 </script>
  <script src="payments.js"></script>
 </body>
