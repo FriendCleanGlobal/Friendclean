@@ -16,6 +16,7 @@ function json(data, status, headers) {
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
 
     const headers = {
@@ -23,23 +24,38 @@ export default {
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Content-Type": "application/json",
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      "Vary": "Origin"
     };
 
+    // Health check
+    if (url.pathname === "/" && request.method === "GET") {
+      return json({
+        message: "FriendClean payment service is running"
+      }, 200, headers);
+    }
+
+    // CORS preflight
     if (request.method === "OPTIONS") {
+      if (origin !== APP_ORIGIN) {
+        return new Response(null, { status: 403 });
+      }
+
       return new Response(null, { status: 204, headers });
     }
 
+    // Allow only the FriendClean website
     if (origin !== APP_ORIGIN) {
       return json({ error: "Origin not allowed" }, 403, headers);
     }
 
     if (!env.PAYSTACK_SECRET_KEY) {
-      return json({ error: "Payment configuration missing" }, 500, headers);
+      return json({
+        error: "Payment configuration missing"
+      }, 500, headers);
     }
 
-    const url = new URL(request.url);
-
+    // Initialize payment
     if (url.pathname === "/initialize" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -48,7 +64,9 @@ export default {
         const amount = PLANS[plan];
 
         if (!amount || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          return json({ error: "Invalid plan or email" }, 400, headers);
+          return json({
+            error: "Invalid plan or email"
+          }, 400, headers);
         }
 
         const payment = await fetch(
@@ -92,12 +110,16 @@ export default {
       }
     }
 
+    // Verify payment
     if (url.pathname === "/verify" && request.method === "GET") {
       try {
         const reference = url.searchParams.get("reference");
 
         if (!reference) {
-          return json({ error: "Reference required" }, 400, headers);
+          return json({
+            success: false,
+            message: "Reference required"
+          }, 400, headers);
         }
 
         const response = await fetch(
@@ -148,7 +170,7 @@ export default {
     }
 
     return json({
-      message: "FriendClean payment service is running"
-    }, 200, headers);
+      error: "Endpoint not found"
+    }, 404, headers);
   }
 };
