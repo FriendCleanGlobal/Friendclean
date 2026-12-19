@@ -1,4 +1,4 @@
-
+// FriendClean deployment update
 const APP_ORIGIN = "https://friendcleanglobal.github.io";
 const APP_CALLBACK = APP_ORIGIN + "/Friendclean/";
 
