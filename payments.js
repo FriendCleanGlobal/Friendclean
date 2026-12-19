@@ -1,5 +1,5 @@
 
-const PAYMENT_API = "https://friendclean.jacobpaul6922.workers.dev";
+const PAYMENT_API = "https://friendclean-payments.jacobpaul6922.workers.dev";
 
 async function startPayment(plan, currency = "USD") {
   const email = prompt("Enter your email address:");
