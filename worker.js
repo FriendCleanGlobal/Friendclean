@@ -23,14 +23,19 @@ export default {
       "Access-Control-Allow-Origin": APP_ORIGIN,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
-      "Content-Type": "application/json",
+      "Access-Control-Max-Age": "86400",
+      "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       "Vary": "Origin"
     };
 
-    // Health check
-    if (url.pathname === "/" && request.method === "GET") {
+    // Normalize the requested path
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    // Worker health check
+    if (path === "/" && request.method === "GET") {
       return json({
+        success: true,
         message: "FriendClean payment service is running"
       }, 200, headers);
     }
@@ -38,32 +43,42 @@ export default {
     // CORS preflight
     if (request.method === "OPTIONS") {
       if (origin !== APP_ORIGIN) {
-        return new Response(null, { status: 403 });
+        return json({ error: "Origin not allowed" }, 403, headers);
       }
 
-      return new Response(null, { status: 204, headers });
+      return new Response(null, {
+        status: 204,
+        headers
+      });
     }
 
-    // Allow only the FriendClean website
+    // Restrict payment requests to FriendClean
     if (origin !== APP_ORIGIN) {
-      return json({ error: "Origin not allowed" }, 403, headers);
+      return json({
+        error: "Origin not allowed"
+      }, 403, headers);
     }
 
+    // Check Paystack configuration
     if (!env.PAYSTACK_SECRET_KEY) {
       return json({
         error: "Payment configuration missing"
       }, 500, headers);
     }
 
-    // Initialize payment
-    if (url.pathname === "/initialize" && request.method === "POST") {
+    // Initialize Paystack payment
+    if (path === "/initialize" && request.method === "POST") {
       try {
         const body = await request.json();
+
         const plan = body.plan;
         const email = String(body.email || "").trim();
         const amount = PLANS[plan];
 
-        if (!amount || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (
+          !amount ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        ) {
           return json({
             error: "Invalid plan or email"
           }, 400, headers);
@@ -78,13 +93,13 @@ export default {
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
-              email,
-              amount,
+              email: email,
+              amount: amount,
               currency: "USD",
               callback_url: APP_CALLBACK,
               metadata: {
                 app: "FriendClean",
-                plan
+                plan: plan
               }
             })
           }
@@ -92,13 +107,19 @@ export default {
 
         const result = await payment.json();
 
-        if (!payment.ok || !result.status || !result.data?.authorization_url) {
+        if (
+          !payment.ok ||
+          !result.status ||
+          !result.data ||
+          !result.data.authorization_url
+        ) {
           return json({
             error: result.message || "Paystack could not initialize payment"
           }, 400, headers);
         }
 
         return json({
+          success: true,
           authorization_url: result.data.authorization_url,
           reference: result.data.reference
         }, 200, headers);
@@ -110,8 +131,8 @@ export default {
       }
     }
 
-    // Verify payment
-    if (url.pathname === "/verify" && request.method === "GET") {
+    // Verify completed Paystack payment
+    if (path === "/verify" && request.method === "GET") {
       try {
         const reference = url.searchParams.get("reference");
 
@@ -126,6 +147,7 @@ export default {
           "https://api.paystack.co/transaction/verify/" +
           encodeURIComponent(reference),
           {
+            method: "GET",
             headers: {
               Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`
             }
@@ -134,7 +156,11 @@ export default {
 
         const result = await response.json();
 
-        if (!response.ok || !result.status || result.data?.status !== "success") {
+        if (
+          !response.ok ||
+          !result.status ||
+          result.data?.status !== "success"
+        ) {
           return json({
             success: false,
             message: "Payment not verified"
@@ -145,6 +171,7 @@ export default {
         const expectedAmount = PLANS[paidPlan];
 
         if (
+          !expectedAmount ||
           result.data.currency !== "USD" ||
           result.data.amount !== expectedAmount ||
           result.data.metadata?.app !== "FriendClean"
@@ -169,8 +196,10 @@ export default {
       }
     }
 
+    // Unknown routes
     return json({
-      error: "Endpoint not found"
+      error: "Endpoint not found",
+      path: path
     }, 404, headers);
   }
 };
