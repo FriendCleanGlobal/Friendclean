@@ -17,6 +17,7 @@ function json(data, status, headers) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
     const origin = request.headers.get("Origin") || "";
 
     const headers = {
@@ -29,9 +30,6 @@ export default {
       "Vary": "Origin"
     };
 
-    // Normalize the requested path
-    const path = url.pathname.replace(/\/+$/, "") || "/";
-
     // Worker health check
     if (path === "/" && request.method === "GET") {
       return json({
@@ -40,10 +38,20 @@ export default {
       }, 200, headers);
     }
 
+    // Safe payment-route diagnostic
+    if (path === "/initialize" && request.method === "GET") {
+      return json({
+        success: true,
+        message: "Initialize endpoint exists. Use POST to start payment."
+      }, 200, headers);
+    }
+
     // CORS preflight
     if (request.method === "OPTIONS") {
       if (origin !== APP_ORIGIN) {
-        return json({ error: "Origin not allowed" }, 403, headers);
+        return json({
+          error: "Origin not allowed"
+        }, 403, headers);
       }
 
       return new Response(null, {
@@ -52,24 +60,31 @@ export default {
       });
     }
 
-    // Restrict payment requests to FriendClean
+    // Restrict payment requests
     if (origin !== APP_ORIGIN) {
       return json({
         error: "Origin not allowed"
       }, 403, headers);
     }
 
-    // Check Paystack configuration
     if (!env.PAYSTACK_SECRET_KEY) {
       return json({
         error: "Payment configuration missing"
       }, 500, headers);
     }
 
-    // Initialize Paystack payment
+    // Initialize payment
     if (path === "/initialize" && request.method === "POST") {
       try {
-        const body = await request.json();
+        let body;
+
+        try {
+          body = await request.json();
+        } catch {
+          return json({
+            error: "Invalid request data"
+          }, 400, headers);
+        }
 
         const plan = body.plan;
         const email = String(body.email || "").trim();
@@ -93,13 +108,13 @@ export default {
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
-              email: email,
-              amount: amount,
+              email,
+              amount,
               currency: "USD",
               callback_url: APP_CALLBACK,
               metadata: {
                 app: "FriendClean",
-                plan: plan
+                plan
               }
             })
           }
@@ -110,11 +125,10 @@ export default {
         if (
           !payment.ok ||
           !result.status ||
-          !result.data ||
-          !result.data.authorization_url
+          !result.data?.authorization_url
         ) {
           return json({
-            error: result.message || "Paystack could not initialize payment"
+            error: result.message || "Paystack payment initialization failed"
           }, 400, headers);
         }
 
@@ -131,7 +145,7 @@ export default {
       }
     }
 
-    // Verify completed Paystack payment
+    // Verify payment
     if (path === "/verify" && request.method === "GET") {
       try {
         const reference = url.searchParams.get("reference");
@@ -196,10 +210,9 @@ export default {
       }
     }
 
-    // Unknown routes
     return json({
       error: "Endpoint not found",
-      path: path
+      path
     }, 404, headers);
   }
 };
