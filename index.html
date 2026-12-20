@@ -37,7 +37,133 @@ input[type=search]{width:100%;padding:13px;border:1px solid #cbd5e1;border-radiu
 #message{font-size:14px;color:#475569;margin-top:12px}
 .notice{font-size:13px;line-height:1.6;color:#64748b}
 footer{text-align:center;padding:25px;color:#64748b;font-size:12px}
-</style>
+
+          /* FriendClean homepage redesign */
+body {
+  background: #f1f5fb;
+  color: #172554;
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
+}
+
+header {
+  background: linear-gradient(135deg, #102b55, #1769d2);
+  color: white;
+  padding: 55px 20px;
+  text-align: center;
+  border-radius: 0 0 28px 28px;
+}
+
+header h1 {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+header p {
+  color: #e0edff;
+  font-size: 16px;
+}
+
+main {
+  max-width: 850px;
+  margin: 30px auto;
+  padding: 0 16px;
+}
+
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 20px;
+  margin-bottom: 22px;
+  box-shadow: 0 8px 28px rgba(20, 50, 90, 0.07);
+  border: 1px solid #e7edf6;
+}
+
+h2 {
+  color: #12376a;
+  font-size: 21px;
+  font-weight: 750;
+}
+
+button, .upload {
+  background: #1769d2;
+  color: white;
+  border: none;
+  padding: 13px 19px;
+  border-radius: 11px;
+  font-weight: bold;
+}
+
+button:active, .upload:active {
+  transform: scale(.98);
+}
+
+.premium {
+  background: #12376a;
+}
+
+.stat {
+  background: #eaf3ff;
+  padding: 18px 8px;
+  border-radius: 14px;
+}
+
+.stat strong {
+  color: #1769d2;
+  font-size: 25px;
+}
+
+.friend {
+  background: #f7faff;
+  padding: 17px;
+  border-radius: 13px;
+  margin: 12px 0;
+  border: 1px solid #e4edfa;
+  flex-wrap: wrap;
+}
+
+input[type=search] {
+  border: 1px solid #cbdaf0;
+  border-radius: 12px;
+}
+
+footer {
+  background: #102b55;
+  color: #dbeafe;
+  padding: 30px 15px;
+  margin-top: 35px;
+}
+
+footer a {
+  color: #93c5fd;
+}
+
+@media (max-width: 600px) {
+  header {
+    padding: 40px 15px;
+  }
+
+  header h1 {
+    font-size: 32px;
+  }
+
+  .card {
+    padding: 19px;
+  }
+
+  .stats {
+    gap: 6px;
+  }
+
+  .stat strong {
+    font-size: 21px;
+  }
+
+  button, .upload {
+    max-width: 100%;
+  }
+}/style>
 </head>
 <body>
 <header>
