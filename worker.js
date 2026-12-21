@@ -1,4 +1,4 @@
-// FriendClean deployment update
+
 const APP_ORIGIN = "https://friendcleanglobal.github.io";
 const APP_CALLBACK = APP_ORIGIN + "/Friendclean/";
 
@@ -12,6 +12,29 @@ function json(data, status, headers) {
     status,
     headers
   });
+}
+
+function addMonths(date, months) {
+  const result = new Date(date);
+  const day = result.getUTCDate();
+
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+
+  const lastDay = new Date(
+    Date.UTC(
+      result.getUTCFullYear(),
+      result.getUTCMonth() + 1,
+      0
+    )
+  ).getUTCDate();
+
+  result.setUTCDate(Math.min(day, lastDay));
+  return result;
+}
+
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
 }
 
 export default {
@@ -30,7 +53,6 @@ export default {
       "Vary": "Origin"
     };
 
-    // Worker health check
     if (path === "/" && request.method === "GET") {
       return json({
         success: true,
@@ -38,20 +60,9 @@ export default {
       }, 200, headers);
     }
 
-    // Safe payment-route diagnostic
-    if (path === "/initialize" && request.method === "GET") {
-      return json({
-        success: true,
-        message: "Initialize endpoint exists. Use POST to start payment."
-      }, 200, headers);
-    }
-
-    // CORS preflight
     if (request.method === "OPTIONS") {
       if (origin !== APP_ORIGIN) {
-        return json({
-          error: "Origin not allowed"
-        }, 403, headers);
+        return json({ error: "Origin not allowed" }, 403, headers);
       }
 
       return new Response(null, {
@@ -60,20 +71,16 @@ export default {
       });
     }
 
-    // Restrict payment requests
     if (origin !== APP_ORIGIN) {
-      return json({
-        error: "Origin not allowed"
-      }, 403, headers);
+      return json({ error: "Origin not allowed" }, 403, headers);
     }
 
-    if (!env.PAYSTACK_SECRET_KEY) {
+    if (!env.PAYSTACK_SECRET_KEY || !env.FRIENDCLEAN) {
       return json({
-        error: "Payment configuration missing"
+        error: "Payment or storage configuration missing"
       }, 500, headers);
     }
 
-    // Initialize payment
     if (path === "/initialize" && request.method === "POST") {
       try {
         let body;
@@ -81,13 +88,11 @@ export default {
         try {
           body = await request.json();
         } catch {
-          return json({
-            error: "Invalid request data"
-          }, 400, headers);
+          return json({ error: "Invalid request data" }, 400, headers);
         }
 
         const plan = body.plan;
-        const email = String(body.email || "").trim();
+        const email = normalizeEmail(body.email);
         const amount = PLANS[plan];
 
         if (
@@ -114,7 +119,8 @@ export default {
               callback_url: APP_CALLBACK,
               metadata: {
                 app: "FriendClean",
-                plan
+                plan,
+                customer_email: email
               }
             })
           }
@@ -125,17 +131,33 @@ export default {
         if (
           !payment.ok ||
           !result.status ||
-          !result.data?.authorization_url
+          !result.data?.authorization_url ||
+          !result.data?.reference
         ) {
           return json({
-            error: result.message || "Paystack payment initialization failed"
+            error: result.message || "Payment initialization failed"
           }, 400, headers);
         }
+
+        const reference = result.data.reference;
+
+        // Save the original payment request.
+        await env.FRIENDCLEAN.put(
+          `pending:${reference}`,
+          JSON.stringify({
+            email,
+            plan,
+            amount,
+            reference,
+            created_at: new Date().toISOString()
+          }),
+          { expirationTtl: 86400 }
+        );
 
         return json({
           success: true,
           authorization_url: result.data.authorization_url,
-          reference: result.data.reference
+          reference
         }, 200, headers);
 
       } catch (error) {
@@ -145,17 +167,51 @@ export default {
       }
     }
 
-    // Verify payment
     if (path === "/verify" && request.method === "GET") {
       try {
         const reference = url.searchParams.get("reference");
 
-        if (!reference) {
+        if (
+          !reference ||
+          reference.length > 200
+        ) {
           return json({
             success: false,
-            message: "Reference required"
+            message: "Valid reference required"
           }, 400, headers);
         }
+
+        // Return an already-recorded payment without processing it again.
+        const existingPayment = await env.FRIENDCLEAN.get(
+          `payment:${reference}`
+        );
+
+        if (existingPayment) {
+          const saved = JSON.parse(existingPayment);
+
+          return json({
+            success: true,
+            plan: saved.plan,
+            email: saved.email,
+            expires_at: saved.expires_at,
+            reference,
+            already_processed: true
+          }, 200, headers);
+        }
+
+        // Require a payment request previously initialized by FriendClean.
+        const pendingData = await env.FRIENDCLEAN.get(
+          `pending:${reference}`
+        );
+
+        if (!pendingData) {
+          return json({
+            success: false,
+            message: "Payment request not found or expired"
+          }, 400, headers);
+        }
+
+        const pending = JSON.parse(pendingData);
 
         const response = await fetch(
           "https://api.paystack.co/transaction/verify/" +
@@ -169,11 +225,12 @@ export default {
         );
 
         const result = await response.json();
+        const transaction = result.data;
 
         if (
           !response.ok ||
           !result.status ||
-          result.data?.status !== "success"
+          transaction?.status !== "success"
         ) {
           return json({
             success: false,
@@ -181,14 +238,18 @@ export default {
           }, 400, headers);
         }
 
-        const paidPlan = result.data.metadata?.plan;
-        const expectedAmount = PLANS[paidPlan];
+        const paidEmail = normalizeEmail(
+          transaction.customer?.email
+        );
 
         if (
-          !expectedAmount ||
-          result.data.currency !== "USD" ||
-          result.data.amount !== expectedAmount ||
-          result.data.metadata?.app !== "FriendClean"
+          transaction.reference !== reference ||
+          paidEmail !== pending.email ||
+          transaction.currency !== "USD" ||
+          transaction.amount !== pending.amount ||
+          transaction.metadata?.app !== "FriendClean" ||
+          transaction.metadata?.plan !== pending.plan ||
+          normalizeEmail(transaction.metadata?.customer_email) !== pending.email
         ) {
           return json({
             success: false,
@@ -196,10 +257,66 @@ export default {
           }, 400, headers);
         }
 
+        // Calculate subscription expiry.
+        const now = new Date();
+
+        const oldSubscriptionText = await env.FRIENDCLEAN.get(
+          `subscription:${pending.email}`
+        );
+
+        let startDate = now;
+
+        if (oldSubscriptionText) {
+          const oldSubscription = JSON.parse(oldSubscriptionText);
+          const oldExpiry = new Date(oldSubscription.expires_at);
+
+          if (
+            oldSubscription.status === "active" &&
+            !Number.isNaN(oldExpiry.getTime()) &&
+            oldExpiry > startDate
+          ) {
+            startDate = oldExpiry;
+          }
+        }
+
+        const expires = addMonths(
+          startDate,
+          pending.plan === "annual" ? 12 : 1
+        );
+
+        const subscription = {
+          email: pending.email,
+          plan: pending.plan,
+          status: "active",
+          reference,
+          started_at: now.toISOString(),
+          expires_at: expires.toISOString(),
+          currency: "USD",
+          amount: pending.amount
+        };
+
+        // Save the customer's subscription.
+        await env.FRIENDCLEAN.put(
+          `subscription:${pending.email}`,
+          JSON.stringify(subscription)
+        );
+
+        // Save this payment reference to prevent reuse.
+        await env.FRIENDCLEAN.put(
+          `payment:${reference}`,
+          JSON.stringify(subscription)
+        );
+
+        await env.FRIENDCLEAN.delete(
+          `pending:${reference}`
+        );
+
         return json({
           success: true,
-          plan: paidPlan,
-          reference: result.data.reference
+          plan: pending.plan,
+          email: pending.email,
+          reference,
+          expires_at: expires.toISOString()
         }, 200, headers);
 
       } catch (error) {
