@@ -8,9 +8,7 @@
 <title>FriendClean - Manage Your Connections</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -93,9 +91,7 @@ button:active, .upload:active {
   color: white;
 }
 
-input[type=file] {
-  display: none;
-}
+input[type=file] { display: none; }
 
 input[type=search] {
   width: 100%;
@@ -159,9 +155,7 @@ input[type=search] {
   flex-wrap: wrap;
 }
 
-.friend:last-child {
-  border-bottom: 1px solid #e4edfa;
-}
+.friend:last-child { border-bottom: 1px solid #e4edfa; }
 
 .friend input {
   width: 19px;
@@ -211,34 +205,15 @@ footer {
   font-size: 12px;
 }
 
-footer a {
-  color: #93c5fd;
-}
+footer a { color: #93c5fd; }
 
 @media (max-width: 600px) {
-  header {
-    padding: 40px 15px;
-  }
-
-  header h1 {
-    font-size: 32px;
-  }
-
-  .card {
-    padding: 19px;
-  }
-
-  .stats {
-    gap: 6px;
-  }
-
-  .stat strong {
-    font-size: 21px;
-  }
-
-  button, .upload {
-    max-width: 100%;
-  }
+  header { padding: 40px 15px; }
+  header h1 { font-size: 32px; }
+  .card { padding: 19px; }
+  .stats { gap: 6px; }
+  .stat strong { font-size: 21px; }
+  button, .upload { max-width: 100%; }
 }
 </style>
 </head>
@@ -272,12 +247,10 @@ footer a {
       <strong id="total">0</strong>
       <span>Total friends</span>
     </div>
-
     <div class="stat">
       <strong id="selected">0</strong>
       <span>Selected</span>
     </div>
-
     <div class="stat">
       <strong id="shown">0</strong>
       <span>Displayed</span>
@@ -316,14 +289,14 @@ footer a {
   <div class="friend">
     <strong>Free Plan</strong>
     <p class="small">Basic importing, searching and selecting friends.</p>
-    <strong>$0</strong>
+    <strong>KSh 0</strong>
   </div>
 
   <div class="friend">
     <strong>Premium Monthly</strong>
     <p class="small">Advanced filters, duplicate detection and detailed reports.</p>
-    <strong>$5.99/month</strong>
-    <button type="button" onclick="startPayment('monthly','USD')">
+    <strong>KSh 799/month</strong>
+    <button type="button" onclick="startPayment('monthly','KES')">
       Choose Monthly
     </button>
   </div>
@@ -331,8 +304,8 @@ footer a {
   <div class="friend">
     <strong>Premium Annual</strong>
     <p class="small">Enjoy premium features at a discounted yearly price.</p>
-    <strong>$39.99/year</strong>
-    <button type="button" onclick="startPayment('annual','USD')">
+    <strong>KSh 5,299/year</strong>
+    <button type="button" onclick="startPayment('annual','KES')">
       Choose Annual
     </button>
   </div>
