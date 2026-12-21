@@ -1,7 +1,7 @@
 
 const PAYMENT_API = "https://friendclean-payments.jacobpaul6922.workers.dev";
 
-async function startPayment(plan, currency = "USD") {
+async function startPayment(plan, currency = "KES") {
   const email = prompt("Enter your email address:");
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
