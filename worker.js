@@ -3,9 +3,11 @@ const APP_ORIGIN = "https://friendcleanglobal.github.io";
 const APP_CALLBACK = APP_ORIGIN + "/Friendclean/";
 
 const PLANS = {
-  monthly: 599,
-  annual: 3999
+  monthly: 79900,
+  annual: 529900
 };
+
+const CURRENCY = "KES";
 
 function json(data, status, headers) {
   return new Response(JSON.stringify(data), {
@@ -56,13 +58,16 @@ export default {
     if (path === "/" && request.method === "GET") {
       return json({
         success: true,
-        message: "FriendClean payment service is running"
+        message: "FriendClean payment service is running",
+        currency: CURRENCY
       }, 200, headers);
     }
 
     if (request.method === "OPTIONS") {
       if (origin !== APP_ORIGIN) {
-        return json({ error: "Origin not allowed" }, 403, headers);
+        return json({
+          error: "Origin not allowed"
+        }, 403, headers);
       }
 
       return new Response(null, {
@@ -72,7 +77,9 @@ export default {
     }
 
     if (origin !== APP_ORIGIN) {
-      return json({ error: "Origin not allowed" }, 403, headers);
+      return json({
+        error: "Origin not allowed"
+      }, 403, headers);
     }
 
     if (!env.PAYSTACK_SECRET_KEY || !env.FRIENDCLEAN) {
@@ -81,6 +88,7 @@ export default {
       }, 500, headers);
     }
 
+    // INITIALIZE PAYMENT
     if (path === "/initialize" && request.method === "POST") {
       try {
         let body;
@@ -88,7 +96,9 @@ export default {
         try {
           body = await request.json();
         } catch {
-          return json({ error: "Invalid request data" }, 400, headers);
+          return json({
+            error: "Invalid request data"
+          }, 400, headers);
         }
 
         const plan = body.plan;
@@ -115,7 +125,7 @@ export default {
             body: JSON.stringify({
               email,
               amount,
-              currency: "USD",
+              currency: CURRENCY,
               callback_url: APP_CALLBACK,
               metadata: {
                 app: "FriendClean",
@@ -141,13 +151,13 @@ export default {
 
         const reference = result.data.reference;
 
-        // Save the original payment request.
         await env.FRIENDCLEAN.put(
           `pending:${reference}`,
           JSON.stringify({
             email,
             plan,
             amount,
+            currency: CURRENCY,
             reference,
             created_at: new Date().toISOString()
           }),
@@ -167,21 +177,18 @@ export default {
       }
     }
 
+    // VERIFY PAYMENT
     if (path === "/verify" && request.method === "GET") {
       try {
         const reference = url.searchParams.get("reference");
 
-        if (
-          !reference ||
-          reference.length > 200
-        ) {
+        if (!reference || reference.length > 200) {
           return json({
             success: false,
             message: "Valid reference required"
           }, 400, headers);
         }
 
-        // Return an already-recorded payment without processing it again.
         const existingPayment = await env.FRIENDCLEAN.get(
           `payment:${reference}`
         );
@@ -199,7 +206,6 @@ export default {
           }, 200, headers);
         }
 
-        // Require a payment request previously initialized by FriendClean.
         const pendingData = await env.FRIENDCLEAN.get(
           `pending:${reference}`
         );
@@ -245,11 +251,14 @@ export default {
         if (
           transaction.reference !== reference ||
           paidEmail !== pending.email ||
-          transaction.currency !== "USD" ||
+          transaction.currency !== CURRENCY ||
           transaction.amount !== pending.amount ||
+          pending.currency !== CURRENCY ||
           transaction.metadata?.app !== "FriendClean" ||
           transaction.metadata?.plan !== pending.plan ||
-          normalizeEmail(transaction.metadata?.customer_email) !== pending.email
+          normalizeEmail(
+            transaction.metadata?.customer_email
+          ) !== pending.email
         ) {
           return json({
             success: false,
@@ -257,7 +266,6 @@ export default {
           }, 400, headers);
         }
 
-        // Calculate subscription expiry.
         const now = new Date();
 
         const oldSubscriptionText = await env.FRIENDCLEAN.get(
@@ -291,17 +299,15 @@ export default {
           reference,
           started_at: now.toISOString(),
           expires_at: expires.toISOString(),
-          currency: "USD",
+          currency: CURRENCY,
           amount: pending.amount
         };
 
-        // Save the customer's subscription.
         await env.FRIENDCLEAN.put(
           `subscription:${pending.email}`,
           JSON.stringify(subscription)
         );
 
-        // Save this payment reference to prevent reuse.
         await env.FRIENDCLEAN.put(
           `payment:${reference}`,
           JSON.stringify(subscription)
