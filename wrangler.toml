@@ -1,3 +1,7 @@
 name = "friendclean-payments"
 main = "worker.js"
-compatibility_date = "2026-12-19"
+compatibility_date = "2026-12-21"
+
+[[kv_namespaces]]
+binding = "FRIENDCLEAN"
+id = "950ba1c656be44748c66767fea72bc26"
