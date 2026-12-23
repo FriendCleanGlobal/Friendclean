@@ -16,6 +16,10 @@ function json(data, status, headers) {
   });
 }
 
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
 function addMonths(date, months) {
   const result = new Date(date);
   const day = result.getUTCDate();
@@ -35,8 +39,22 @@ function addMonths(date, months) {
   return result;
 }
 
-function normalizeEmail(email) {
-  return String(email || "").trim().toLowerCase();
+function createToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+
+  return Array.from(bytes)
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function hashToken(token) {
+  const data = new TextEncoder().encode(token);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+
+  return Array.from(new Uint8Array(hash))
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export default {
@@ -65,9 +83,7 @@ export default {
 
     if (request.method === "OPTIONS") {
       if (origin !== APP_ORIGIN) {
-        return json({
-          error: "Origin not allowed"
-        }, 403, headers);
+        return json({ error: "Origin not allowed" }, 403, headers);
       }
 
       return new Response(null, {
@@ -77,19 +93,92 @@ export default {
     }
 
     if (origin !== APP_ORIGIN) {
-      return json({
-        error: "Origin not allowed"
-      }, 403, headers);
+      return json({ error: "Origin not allowed" }, 403, headers);
     }
 
-    if (!env.PAYSTACK_SECRET_KEY || !env.FRIENDCLEAN) {
+    if (!env.FRIENDCLEAN) {
       return json({
-        error: "Payment or storage configuration missing"
+        error: "FriendClean storage configuration missing"
       }, 500, headers);
+    }
+
+    // CHECK PREMIUM MEMBERSHIP
+    if (path === "/status" && request.method === "GET") {
+      try {
+        const token = url.searchParams.get("token");
+
+        if (!token || !/^[a-f0-9]{64}$/.test(token)) {
+          return json({
+            success: true,
+            active: false,
+            message: "Membership token required"
+          }, 200, headers);
+        }
+
+        const tokenHash = await hashToken(token);
+
+        const sessionText = await env.FRIENDCLEAN.get(
+          `session:${tokenHash}`
+        );
+
+        if (!sessionText) {
+          return json({
+            success: true,
+            active: false,
+            message: "Membership not found"
+          }, 200, headers);
+        }
+
+        const session = JSON.parse(sessionText);
+
+        const subscriptionText = await env.FRIENDCLEAN.get(
+          `subscription:${session.email}`
+        );
+
+        if (!subscriptionText) {
+          return json({
+            success: true,
+            active: false,
+            message: "No membership found"
+          }, 200, headers);
+        }
+
+        const subscription = JSON.parse(subscriptionText);
+        const expiry = new Date(subscription.expires_at);
+
+        const active =
+          subscription.status === "active" &&
+          subscription.session_token_hash === tokenHash &&
+          !Number.isNaN(expiry.getTime()) &&
+          expiry > new Date();
+
+        return json({
+          success: true,
+          active,
+          plan: active ? subscription.plan : null,
+          expires_at: subscription.expires_at,
+          message: active
+            ? "Premium membership active"
+            : "Membership inactive or expired"
+        }, 200, headers);
+
+      } catch (error) {
+        return json({
+          success: false,
+          active: false,
+          message: "Unable to check membership"
+        }, 500, headers);
+      }
     }
 
     // INITIALIZE PAYMENT
     if (path === "/initialize" && request.method === "POST") {
+      if (!env.PAYSTACK_SECRET_KEY) {
+        return json({
+          error: "Payment configuration missing"
+        }, 500, headers);
+      }
+
       try {
         let body;
 
@@ -177,8 +266,15 @@ export default {
       }
     }
 
-    // VERIFY PAYMENT
+    // VERIFY PAYMENT AND ACTIVATE PREMIUM
     if (path === "/verify" && request.method === "GET") {
+      if (!env.PAYSTACK_SECRET_KEY) {
+        return json({
+          success: false,
+          message: "Payment configuration missing"
+        }, 500, headers);
+      }
+
       try {
         const reference = url.searchParams.get("reference");
 
@@ -202,6 +298,7 @@ export default {
             email: saved.email,
             expires_at: saved.expires_at,
             reference,
+            membership_token: saved.membership_token || null,
             already_processed: true
           }, 200, headers);
         }
@@ -273,6 +370,7 @@ export default {
         );
 
         let startDate = now;
+        let oldTokenHash = null;
 
         if (oldSubscriptionText) {
           const oldSubscription = JSON.parse(oldSubscriptionText);
@@ -285,12 +383,24 @@ export default {
           ) {
             startDate = oldExpiry;
           }
+
+          oldTokenHash = oldSubscription.session_token_hash || null;
         }
 
         const expires = addMonths(
           startDate,
           pending.plan === "annual" ? 12 : 1
         );
+
+        const membershipToken = createToken();
+        const tokenHash = await hashToken(membershipToken);
+
+        // Invalidate the previous membership token on renewal.
+        if (oldTokenHash) {
+          await env.FRIENDCLEAN.delete(
+            `session:${oldTokenHash}`
+          );
+        }
 
         const subscription = {
           email: pending.email,
@@ -300,17 +410,30 @@ export default {
           started_at: now.toISOString(),
           expires_at: expires.toISOString(),
           currency: CURRENCY,
-          amount: pending.amount
+          amount: pending.amount,
+          session_token_hash: tokenHash
         };
+
+        await env.FRIENDCLEAN.put(
+          `session:${tokenHash}`,
+          JSON.stringify({
+            email: pending.email
+          })
+        );
 
         await env.FRIENDCLEAN.put(
           `subscription:${pending.email}`,
           JSON.stringify(subscription)
         );
 
+        // Keep the token with the payment record so a repeated
+        // verification can return the same membership credential.
         await env.FRIENDCLEAN.put(
           `payment:${reference}`,
-          JSON.stringify(subscription)
+          JSON.stringify({
+            ...subscription,
+            membership_token: membershipToken
+          })
         );
 
         await env.FRIENDCLEAN.delete(
@@ -322,7 +445,8 @@ export default {
           plan: pending.plan,
           email: pending.email,
           reference,
-          expires_at: expires.toISOString()
+          expires_at: expires.toISOString(),
+          membership_token: membershipToken
         }, 200, headers);
 
       } catch (error) {
