@@ -45,7 +45,7 @@ input[type=file]{display:none}
 input[type=search],input[type=date],select{width:100%;padding:13px;border:1px solid #cbdaf0;border-radius:12px;font-size:16px;margin:12px 0;background:#fff;color:#172554}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .stat{background:#eaf3ff;padding:18px 8px;text-align:center;border-radius:14px}
-.stat strong{display:block;color:#1769d2;font-size:25px}
+.stat strong{display:block;color:#1769d2;font-size:25px;overflow-wrap:anywhere}
 .stat span{font-size:12px;color:#475569}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .tab{background:#e7edf7;color:#172033}
@@ -80,6 +80,10 @@ footer a{color:#93c5fd;text-decoration:none}
 .empty-state{padding:22px;text-align:center;background:#f7faff;border-radius:12px;color:#64748b;font-size:14px}
 .history-panel{background:#f7faff;border:1px solid #e3ebf6;border-radius:12px;padding:15px;margin:15px 0}
 .history-panel strong{color:#12376a}
+.report-panel{background:#f7faff;border:1px solid #cbdaf0;border-radius:14px;padding:18px;margin:18px 0}
+.report-panel h3{color:#12376a;margin:0 0 5px}
+.report-panel .stats{margin-top:14px}
+.report-note{font-size:12px;color:#64748b;margin-top:12px}
 .duplicate-panel{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:15px;margin:15px 0}
 .duplicate-panel strong{color:#9a3412}
 .management-actions{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
@@ -200,6 +204,21 @@ footer a{color:#93c5fd;text-decoration:none}
 
 <div class="selection-summary" id="selectionSummary" aria-live="polite">No friends selected yet.</div>
 
+<div class="report-panel">
+<h3>Detailed Friends Report</h3>
+<p class="notice">Your report updates automatically as you manage your imported list.</p>
+<div class="stats">
+<div class="stat"><strong id="reportUnique">0</strong><span>Unique names</span></div>
+<div class="stat"><strong id="reportGroups">0</strong><span>Duplicate groups</span></div>
+<div class="stat"><strong id="reportWithDates">0</strong><span>Friends with dates</span></div>
+<div class="stat"><strong id="reportWithoutDates">0</strong><span>Missing dates</span></div>
+<div class="stat"><strong id="reportRepeated">0</strong><span>Extra repeated records</span></div>
+<div class="stat"><strong id="reportSelected">0</strong><span>Selected friends</span></div>
+<div class="stat"><strong id="reportPercentage">0%</strong><span>Selection percentage</span></div>
+</div>
+<p class="report-note">Unique names are based on matching name text. Different people may share the same name, so these figures do not verify individual identities.</p>
+</div>
+
 <div class="history-panel">
 <strong>Latest Import</strong>
 <p class="notice" id="importSummary">No list imported yet.</p>
@@ -248,7 +267,6 @@ footer a{color:#93c5fd;text-decoration:none}
 <div class="advanced-panel">
 <h3>Advanced Filters</h3>
 <p class="notice">Narrow your list using friend dates and selection status. These filters work together with your search and sorting options.</p>
-
 <div class="advanced-grid">
 <label>Date status
 <select id="dateStatus" disabled>
@@ -257,7 +275,6 @@ footer a{color:#93c5fd;text-decoration:none}
 <option value="noDate">Missing date</option>
 </select>
 </label>
-
 <label>Selection status
 <select id="selectionStatus" disabled>
 <option value="all">All friends</option>
@@ -265,20 +282,16 @@ footer a{color:#93c5fd;text-decoration:none}
 <option value="unselected">Unselected friends</option>
 </select>
 </label>
-
 <label>Added on or after
 <input type="date" id="dateFrom" disabled>
 </label>
-
 <label>Added on or before
 <input type="date" id="dateTo" disabled>
 </label>
 </div>
-
 <div class="filter-actions">
 <button type="button" id="clearAdvancedFilters" class="secondary" disabled>Clear Advanced Filters</button>
 </div>
-
 <div class="results-count" id="resultsCount" aria-live="polite">Showing 0 of 0 records.</div>
 </div>
 
@@ -518,6 +531,35 @@ $("removeDuplicates").disabled = false;
 }
 }
 
+function updateDetailedReport() {
+const total = friends.length;
+
+const uniqueNames = new Set(
+friends.map(friend => friend.name.trim().toLowerCase())
+).size;
+
+const groups = getDuplicateGroups();
+const repeated = getDuplicateCount();
+
+const withDates = friends.filter(
+friend => friend.timestamp > 0
+).length;
+
+const withoutDates = total - withDates;
+
+const percentage = total
+? Math.round((selected.size / total) * 100)
+: 0;
+
+$("reportUnique").textContent = uniqueNames;
+$("reportGroups").textContent = groups.length;
+$("reportWithDates").textContent = withDates;
+$("reportWithoutDates").textContent = withoutDates;
+$("reportRepeated").textContent = repeated;
+$("reportSelected").textContent = selected.size;
+$("reportPercentage").textContent = percentage + "%";
+}
+
 function updateImportInformation() {
 if (!friends.length) {
 $("importSummary").textContent = "No list imported yet.";
@@ -608,7 +650,6 @@ friend.timestamp > 0 && friend.timestamp >= cutoff
 );
 }
 
-/* Advanced date-presence filter */
 const dateStatus = $("dateStatus").value;
 
 if (dateStatus === "hasDate") {
@@ -619,7 +660,6 @@ if (dateStatus === "noDate") {
 items = items.filter(friend => !friend.timestamp || friend.timestamp <= 0);
 }
 
-/* Advanced selection filter */
 const selectionStatus = $("selectionStatus").value;
 
 if (selectionStatus === "selected") {
@@ -630,7 +670,6 @@ if (selectionStatus === "unselected") {
 items = items.filter(friend => !selected.has(friend.id));
 }
 
-/* Date range filtering */
 const fromValue = $("dateFrom").value;
 const toValue = $("dateTo").value;
 
@@ -708,6 +747,7 @@ $("resultsCount").textContent =
 
 updateImportInformation();
 updateDuplicateInformation();
+updateDetailedReport();
 
 $("list").innerHTML = "";
 
@@ -760,12 +800,10 @@ $("list").appendChild(row);
 });
 }
 
-/* Search, sorting and display controls */
 $("search").addEventListener("input",update);
 $("sort").addEventListener("change",update);
 $("dateDisplay").addEventListener("change",update);
 
-/* Advanced filter controls */
 ["dateStatus","selectionStatus","dateFrom","dateTo"].forEach(id => {
 $(id).addEventListener("change",update);
 });
@@ -792,7 +830,6 @@ update();
 });
 });
 
-/* Bulk selection uses the currently displayed results */
 $("selectDisplayed").addEventListener("click",() => {
 getVisibleFriends().forEach(friend => {
 selected.add(friend.id);
@@ -824,7 +861,6 @@ update();
 $("message").textContent = "All selections have been cleared.";
 });
 
-/* Duplicate removal */
 $("removeDuplicates").addEventListener("click",() => {
 const duplicateCount = getDuplicateCount();
 
@@ -869,7 +905,6 @@ $("message").textContent =
 friends.length + " records remain.";
 });
 
-/* Reset imported list */
 $("resetList").addEventListener("click",() => {
 if (!friends.length) return;
 
@@ -898,7 +933,6 @@ $("message").textContent =
 "Your current list has been reset. You can import another file or try sample data.";
 });
 
-/* CSV export */
 $("export").addEventListener("click",() => {
 if (!selected.size) {
 $("message").textContent = "Select at least one name before exporting.";
@@ -943,7 +977,6 @@ $("message").textContent =
 "CSV prepared with " + selectedFriends.length + " selected friends.";
 });
 
-/* Initial page state */
 disableDashboard();
 update();
 </script>
