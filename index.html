@@ -40,9 +40,10 @@ main{max-width:1050px;margin:35px auto;padding:0 17px}
 .upload,button{background:#1769d2;color:#fff;border:none;padding:13px 19px;border-radius:11px;font-weight:bold;cursor:pointer;display:inline-block}
 button:disabled{opacity:.45;cursor:not-allowed}
 .secondary{background:#e7edf7;color:#172033}
+.danger{background:#fee2e2;color:#991b1b}
 input[type=file]{display:none}
 input[type=search],select{width:100%;padding:13px;border:1px solid #cbdaf0;border-radius:12px;font-size:16px;margin:12px 0;background:#fff;color:#172554}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .stat{background:#eaf3ff;padding:18px 8px;text-align:center;border-radius:14px}
 .stat strong{display:block;color:#1769d2;font-size:25px}
 .stat span{font-size:12px;color:#475569}
@@ -77,6 +78,12 @@ footer a{color:#93c5fd;text-decoration:none}
 .manage-heading .notice{margin:0}
 #list{margin-top:12px}
 .empty-state{padding:22px;text-align:center;background:#f7faff;border-radius:12px;color:#64748b;font-size:14px}
+.history-panel{background:#f7faff;border:1px solid #e3ebf6;border-radius:12px;padding:15px;margin:15px 0}
+.history-panel strong{color:#12376a}
+.duplicate-panel{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:15px;margin:15px 0}
+.duplicate-panel strong{color:#9a3412}
+.management-actions{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+.management-actions button{font-size:13px}
 @media(max-width:700px){
 .hero{padding:55px 18px}
 .hero h1{font-size:32px}
@@ -86,6 +93,7 @@ footer a{color:#93c5fd;text-decoration:none}
 .selection-tools button{flex:1 1 140px}
 .sort-tools{grid-template-columns:1fr}
 .friend{gap:10px}
+.stats{grid-template-columns:repeat(2,1fr)}
 }
 </style>
 </head>
@@ -179,9 +187,23 @@ footer a{color:#93c5fd;text-decoration:none}
 <div class="stat"><strong id="total">0</strong><span>Total friends</span></div>
 <div class="stat"><strong id="selected">0</strong><span>Selected</span></div>
 <div class="stat"><strong id="shown">0</strong><span>Displayed</span></div>
+<div class="stat"><strong id="duplicates">0</strong><span>Repeated names</span></div>
 </div>
+
 <div class="selection-summary" id="selectionSummary" aria-live="polite">No friends selected yet.</div>
+
+<div class="history-panel">
+<strong>Latest Import</strong>
 <p class="notice" id="importSummary">No list imported yet.</p>
+<p class="notice" id="importTime">Import date and time will appear here.</p>
+</div>
+
+<div class="duplicate-panel">
+<strong>Duplicate Name Check</strong>
+<p class="notice" id="duplicateSummary">No duplicate names detected yet.</p>
+<p class="notice">Repeated names are based on matching name text. They may represent different people with the same name.</p>
+<button type="button" id="removeDuplicates" disabled>Review and Remove Repeated Names</button>
+</div>
 </section>
 
 <section class="card" id="manage">
@@ -228,6 +250,11 @@ footer a{color:#93c5fd;text-decoration:none}
 <p class="notice">Selecting people does not remove them from Facebook or change your Facebook account.</p>
 <button id="export" disabled>Export Selected List</button>
 <button id="clear" class="secondary" disabled>Clear All Selection</button>
+
+<div class="management-actions">
+<button type="button" id="resetList" class="danger" disabled>Reset Imported List</button>
+</div>
+<p class="notice">Reset clears the current list from this page. It does not change your Facebook account or delete your original downloaded file.</p>
 </section>
 
 <section id="premium">
@@ -309,12 +336,13 @@ footer a{color:#93c5fd;text-decoration:none}
 let friends = [];
 let selected = new Set();
 let filter = "all";
+let lastImportedAt = null;
+let nextFriendId = 1;
 
 const $ = id => document.getElementById(id);
 
 function extractFriends(data) {
 const found = [];
-const seen = new Set();
 
 function walk(value) {
 if (!value || typeof value !== "object") return;
@@ -325,15 +353,16 @@ return;
 }
 
 const name = value.name;
+
 if (typeof name === "string" && name.trim()) {
 const cleanName = name.trim();
 const timestamp = Number(value.timestamp) || 0;
-const key = cleanName.toLowerCase() + "|" + timestamp;
 
-if (!seen.has(key)) {
-seen.add(key);
-found.push({id:key,name:cleanName,timestamp});
-}
+found.push({
+id:"imported-" + nextFriendId++,
+name:cleanName,
+timestamp
+});
 }
 
 Object.values(value).forEach(walk);
@@ -344,16 +373,53 @@ return found;
 }
 
 function enableDashboard() {
-["search","sort","dateDisplay","export","clear","selectDisplayed","deselectDisplayed","selectAll"].forEach(id => {
+[
+"search",
+"sort",
+"dateDisplay",
+"export",
+"clear",
+"selectDisplayed",
+"deselectDisplayed",
+"selectAll",
+"removeDuplicates",
+"resetList"
+].forEach(id => {
 $(id).disabled = false;
 });
-document.querySelectorAll(".tab").forEach(button => button.disabled = false);
+
+document.querySelectorAll(".tab").forEach(button => {
+button.disabled = false;
+});
+}
+
+function disableDashboard() {
+[
+"search",
+"sort",
+"dateDisplay",
+"export",
+"clear",
+"selectDisplayed",
+"deselectDisplayed",
+"selectAll",
+"removeDuplicates",
+"resetList"
+].forEach(id => {
+$(id).disabled = true;
+});
+
+document.querySelectorAll(".tab").forEach(button => {
+button.disabled = true;
+});
 }
 
 function loadFriends(newFriends,message) {
 friends = newFriends;
 selected.clear();
 filter = "all";
+lastImportedAt = new Date();
+
 $("search").value = "";
 $("sort").value = "az";
 $("dateDisplay").value = "show";
@@ -363,13 +429,75 @@ button.classList.toggle("active",button.dataset.filter === "all");
 });
 
 enableDashboard();
+
 $("message").textContent = message;
-$("importSummary").textContent = "Successfully loaded " + friends.length + " friend records.";
 update();
+}
+
+function getDuplicateGroups() {
+const groups = new Map();
+
+friends.forEach(friend => {
+const normalized = friend.name.trim().toLowerCase();
+
+if (!groups.has(normalized)) {
+groups.set(normalized,[]);
+}
+
+groups.get(normalized).push(friend);
+});
+
+return Array.from(groups.values()).filter(group => group.length > 1);
+}
+
+function getDuplicateCount() {
+return getDuplicateGroups().reduce((total,group) => {
+return total + group.length - 1;
+},0);
+}
+
+function updateDuplicateInformation() {
+const groups = getDuplicateGroups();
+const count = getDuplicateCount();
+
+$("duplicates").textContent = count;
+
+if (!friends.length) {
+$("duplicateSummary").textContent = "No imported list to check yet.";
+$("removeDuplicates").disabled = true;
+} else if (!count) {
+$("duplicateSummary").textContent = "No repeated names found. Your current list has no matching name entries.";
+$("removeDuplicates").disabled = true;
+} else {
+$("duplicateSummary").textContent =
+count + " repeated record(s) found across " +
+groups.length + " matching name group(s).";
+
+$("removeDuplicates").disabled = false;
+}
+}
+
+function updateImportInformation() {
+if (!friends.length) {
+$("importSummary").textContent = "No list imported yet.";
+$("importTime").textContent = "Import date and time will appear here.";
+return;
+}
+
+$("importSummary").textContent =
+"Current list contains " + friends.length + " friend record(s).";
+
+if (lastImportedAt) {
+$("importTime").textContent =
+"Last loaded: " + lastImportedAt.toLocaleString();
+} else {
+$("importTime").textContent = "Import time unavailable.";
+}
 }
 
 $("sample").addEventListener("click",() => {
 const now = Math.floor(Date.now()/1000);
+
 const sampleNames = [
 ["Alex Morgan",3],
 ["Amina Hassan",12],
@@ -380,7 +508,9 @@ const sampleNames = [
 ["Grace Njeri",60],
 ["James Mwangi",8],
 ["Kevin Patel",200],
-["Mary Achieng",2]
+["Mary Achieng",2],
+["Alex Morgan",3],
+["Grace Njeri",60]
 ];
 
 const sampleFriends = sampleNames.map((person,index) => ({
@@ -389,7 +519,7 @@ name:person[0],
 timestamp:now - 86400*person[1]
 }));
 
-loadFriends(sampleFriends,"Sample data loaded: 10 fictional friends.");
+loadFriends(sampleFriends,"Sample data loaded: 12 fictional records, including repeated names for testing.");
 });
 
 $("file").addEventListener("change",async event => {
@@ -411,16 +541,20 @@ $("message").textContent = "No friends found. Please select the correct Facebook
 return;
 }
 
-loadFriends(imported,"Successfully imported " + imported.length + " friends.");
+loadFriends(imported,"Successfully imported " + imported.length + " friend records.");
 } catch(error) {
 $("message").textContent = "Could not read this file. Please check that it is valid JSON.";
 }
+
 event.target.value = "";
 });
 
 function getVisibleFriends() {
 const query = $("search").value.toLowerCase().trim();
-let items = friends.filter(friend => friend.name.toLowerCase().includes(query));
+
+let items = friends.filter(friend =>
+friend.name.toLowerCase().includes(query)
+);
 
 if (filter === "selected") {
 items = items.filter(friend => selected.has(friend.id));
@@ -428,28 +562,50 @@ items = items.filter(friend => selected.has(friend.id));
 
 if (filter === "recent") {
 const cutoff = Date.now()/1000 - 90*86400;
-items = items.filter(friend => friend.timestamp > 0 && friend.timestamp >= cutoff);
+items = items.filter(friend =>
+friend.timestamp > 0 && friend.timestamp >= cutoff
+);
 }
 
 const sort = $("sort").value;
 
-if (sort === "az") items.sort((a,b) => a.name.localeCompare(b.name));
-if (sort === "za") items.sort((a,b) => b.name.localeCompare(a.name));
-if (sort === "newest") items.sort((a,b) => b.timestamp - a.timestamp || a.name.localeCompare(b.name));
-if (sort === "oldest") items.sort((a,b) => {
-if (!a.timestamp && !b.timestamp) return a.name.localeCompare(b.name);
+if (sort === "az") {
+items.sort((a,b) => a.name.localeCompare(b.name));
+}
+
+if (sort === "za") {
+items.sort((a,b) => b.name.localeCompare(a.name));
+}
+
+if (sort === "newest") {
+items.sort((a,b) =>
+b.timestamp - a.timestamp || a.name.localeCompare(b.name)
+);
+}
+
+if (sort === "oldest") {
+items.sort((a,b) => {
+if (!a.timestamp && !b.timestamp) {
+return a.name.localeCompare(b.name);
+}
 if (!a.timestamp) return 1;
 if (!b.timestamp) return -1;
-return a.timestamp - b.timestamp || a.name.localeCompare(b.name);
+
+return a.timestamp - b.timestamp ||
+a.name.localeCompare(b.name);
 });
+}
 
 return items;
 }
 
 function formatDate(timestamp) {
 if (!timestamp) return "Date unavailable";
+
 return new Date(timestamp*1000).toLocaleDateString(undefined,{
-year:"numeric",month:"short",day:"numeric"
+year:"numeric",
+month:"short",
+day:"numeric"
 });
 }
 
@@ -464,10 +620,14 @@ $("selectionSummary").textContent = selected.size === 0
 ? "No friends selected yet."
 : selected.size + " friend(s) selected. Ready to export.";
 
+updateImportInformation();
+updateDuplicateInformation();
+
 $("list").innerHTML = "";
 
 if (!items.length) {
-$("list").innerHTML = "<div class='empty-state'>No matching friends found.</div>";
+$("list").innerHTML =
+"<div class='empty-state'>No matching friends found.</div>";
 return;
 }
 
@@ -481,8 +641,11 @@ check.checked = selected.has(friend.id);
 check.setAttribute("aria-label","Select " + friend.name);
 
 check.addEventListener("change",() => {
-if (check.checked) selected.add(friend.id);
-else selected.delete(friend.id);
+if (check.checked) {
+selected.add(friend.id);
+} else {
+selected.delete(friend.id);
+}
 update();
 });
 
@@ -496,6 +659,7 @@ info.className = "friend-info";
 const name = document.createElement("div");
 name.className = "name";
 name.textContent = friend.name;
+
 info.appendChild(name);
 
 if ($("dateDisplay").value === "show") {
@@ -517,27 +681,36 @@ $("dateDisplay").addEventListener("change",update);
 document.querySelectorAll(".tab").forEach(button => {
 button.addEventListener("click",() => {
 filter = button.dataset.filter;
+
 document.querySelectorAll(".tab").forEach(tab => {
 tab.classList.toggle("active",tab === button);
 });
+
 update();
 });
 });
 
 $("selectDisplayed").addEventListener("click",() => {
-getVisibleFriends().forEach(friend => selected.add(friend.id));
+getVisibleFriends().forEach(friend => {
+selected.add(friend.id);
+});
+
 update();
 $("message").textContent = "All displayed friends have been selected.";
 });
 
 $("deselectDisplayed").addEventListener("click",() => {
-getVisibleFriends().forEach(friend => selected.delete(friend.id));
+getVisibleFriends().forEach(friend => {
+selected.delete(friend.id);
+});
+
 update();
 $("message").textContent = "Displayed friends have been deselected.";
 });
 
 $("selectAll").addEventListener("click",() => {
 friends.forEach(friend => selected.add(friend.id));
+
 update();
 $("message").textContent = "All " + friends.length + " friends selected.";
 });
@@ -548,13 +721,90 @@ update();
 $("message").textContent = "All selections have been cleared.";
 });
 
+$("removeDuplicates").addEventListener("click",() => {
+const duplicateCount = getDuplicateCount();
+
+if (!duplicateCount) {
+$("message").textContent = "No repeated names to remove.";
+return;
+}
+
+const confirmed = window.confirm(
+"This will keep the first record for each matching name and remove " +
+duplicateCount +
+" additional record(s). Different people may share the same name. Continue?"
+);
+
+if (!confirmed) return;
+
+const seen = new Set();
+const retained = [];
+
+friends.forEach(friend => {
+const normalized = friend.name.trim().toLowerCase();
+
+if (!seen.has(normalized)) {
+seen.add(normalized);
+retained.push(friend);
+}
+});
+
+const retainedIds = new Set(retained.map(friend => friend.id));
+
+selected = new Set(
+Array.from(selected).filter(id => retainedIds.has(id))
+);
+
+const removed = friends.length - retained.length;
+friends = retained;
+
+update();
+
+$("message").textContent =
+"Removed " + removed + " repeated record(s). " +
+friends.length + " records remain.";
+});
+
+$("resetList").addEventListener("click",() => {
+if (!friends.length) return;
+
+const confirmed = window.confirm(
+"Reset your current FriendClean list? This clears the imported records and selections from this page. Your original Facebook download will not be affected."
+);
+
+if (!confirmed) return;
+
+friends = [];
+selected.clear();
+filter = "all";
+lastImportedAt = null;
+
+$("search").value = "";
+$("sort").value = "az";
+$("dateDisplay").value = "show";
+$("file").value = "";
+
+document.querySelectorAll(".tab").forEach(button => {
+button.classList.toggle("active",button.dataset.filter === "all");
+});
+
+disableDashboard();
+update();
+
+$("message").textContent =
+"Your current list has been reset. You can import another file or try sample data.";
+});
+
 $("export").addEventListener("click",() => {
 if (!selected.size) {
 $("message").textContent = "Select at least one name before exporting.";
 return;
 }
 
-const selectedFriends = friends.filter(friend => selected.has(friend.id));
+const selectedFriends = friends.filter(friend =>
+selected.has(friend.id)
+);
+
 const rows = [
 ["Friend name","Date"],
 ...selectedFriends.map(friend => [
@@ -564,22 +814,29 @@ friend.timestamp ? formatDate(friend.timestamp) : "Date unavailable"
 ];
 
 const csv = rows.map(row =>
-row.map(value => '"' + String(value).replace(/"/g,'""') + '"').join(",")
+row.map(value =>
+'"' + String(value).replace(/"/g,'""') + '"'
+).join(",")
 ).join("\r\n");
 
-const blob = new Blob(["\uFEFF" + csv],{type:"text/csv;charset=utf-8"});
+const blob = new Blob(["\uFEFF" + csv],{
+type:"text/csv;charset=utf-8"
+});
+
 const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
 
 link.href = url;
 link.download = "FriendClean-selected-friends.csv";
+
 document.body.appendChild(link);
 link.click();
 link.remove();
 
 setTimeout(() => URL.revokeObjectURL(url),1000);
 
-$("message").textContent = "CSV prepared with " + selectedFriends.length + " selected friends.";
+$("message").textContent =
+"CSV prepared with " + selectedFriends.length + " selected friends.";
 });
 </script>
 
