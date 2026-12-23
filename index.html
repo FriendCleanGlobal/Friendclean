@@ -7,7 +7,6 @@
 <meta name="theme-color" content="#102b55">
 <meta name="description" content="FriendClean helps you import, organise, search and manage your Facebook friends list privately and easily.">
 <title>FriendClean Global | Organise Your Facebook Connections</title>
-
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -42,7 +41,7 @@ main{max-width:1050px;margin:35px auto;padding:0 17px}
 button:disabled{opacity:.45;cursor:not-allowed}
 .secondary{background:#e7edf7;color:#172033}
 input[type=file]{display:none}
-input[type=search]{width:100%;padding:13px;border:1px solid #cbdaf0;border-radius:12px;font-size:16px;margin:12px 0}
+input[type=search],select{width:100%;padding:13px;border:1px solid #cbdaf0;border-radius:12px;font-size:16px;margin:12px 0;background:#fff;color:#172554}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat{background:#eaf3ff;padding:18px 8px;text-align:center;border-radius:14px}
 .stat strong{display:block;color:#1769d2;font-size:25px}
@@ -53,7 +52,9 @@ input[type=search]{width:100%;padding:13px;border:1px solid #cbdaf0;border-radiu
 .friend{display:flex;align-items:center;gap:12px;padding:15px;border-radius:13px;margin:10px 0;background:#f7faff;border:1px solid #e4edfa;flex-wrap:wrap}
 .friend input{width:19px;height:19px;cursor:pointer}
 .avatar{background:#dbeafe;color:#1d4ed8;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:bold;flex-shrink:0}
-.name{flex:1;font-weight:bold;overflow-wrap:anywhere}
+.friend-info{flex:1;min-width:130px}
+.name{font-weight:bold;overflow-wrap:anywhere}
+.friend-date{font-size:12px;color:#64748b}
 #message{font-size:14px;color:#475569;margin-top:12px}
 .pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
 .price-card{background:#fff;border:1px solid #dce6f4;border-radius:16px;padding:23px}
@@ -69,6 +70,9 @@ footer a{color:#93c5fd;text-decoration:none}
 .selection-summary{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:13px 15px;margin:15px 0;color:#1e40af;font-size:14px;font-weight:bold}
 .selection-tools{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
 .selection-tools button{font-size:13px;padding:11px 14px}
+.sort-tools{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.sort-tools label{font-size:13px;font-weight:bold;color:#334155}
+.sort-tools select{margin:6px 0 0}
 .manage-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .manage-heading .notice{margin:0}
 #list{margin-top:12px}
@@ -80,11 +84,11 @@ footer a{color:#93c5fd;text-decoration:none}
 .nav-links{gap:12px}
 .card{padding:19px}
 .selection-tools button{flex:1 1 140px}
+.sort-tools{grid-template-columns:1fr}
 .friend{gap:10px}
 }
 </style>
 </head>
-
 <body>
 
 <nav>
@@ -127,7 +131,7 @@ footer a{color:#93c5fd;text-decoration:none}
 <div class="feature">
 <div class="feature-icon">📋</div>
 <h3>Export Your Selection</h3>
-<p>Select friends and export selected names into a CSV file.</p>
+<p>Select friends and export your selected names into a CSV file.</p>
 </div>
 </div>
 </section>
@@ -161,11 +165,9 @@ footer a{color:#93c5fd;text-decoration:none}
 <section class="card" id="import">
 <h2>Import Your Facebook Friends</h2>
 <p class="notice">Select the friends JSON file from your downloaded Facebook information. Extract ZIP downloads first. Your imported data is processed in this browser.</p>
-
 <label class="upload" for="file">Import Friends List</label>
 <button type="button" id="sample" class="secondary">Try Sample Data</button>
 <input id="file" type="file" accept=".json,application/json">
-
 <p id="message" aria-live="polite">No friends list imported yet.</p>
 <div class="sample-note">Sample mode uses fictional names only. It does not connect to Facebook or use anyone's real friends list.</div>
 </section>
@@ -178,15 +180,14 @@ footer a{color:#93c5fd;text-decoration:none}
 <div class="stat"><strong id="selected">0</strong><span>Selected</span></div>
 <div class="stat"><strong id="shown">0</strong><span>Displayed</span></div>
 </div>
-<div class="selection-summary" id="selectionSummary" aria-live="polite">
-No friends selected yet.
-</div>
+<div class="selection-summary" id="selectionSummary" aria-live="polite">No friends selected yet.</div>
+<p class="notice" id="importSummary">No list imported yet.</p>
 </section>
 
 <section class="card" id="manage">
 <div class="manage-heading">
 <h2>Manage Your Connections</h2>
-<p class="notice">Search, select and organise your list.</p>
+<p class="notice">Search, select, sort and organise your list.</p>
 </div>
 
 <input id="search" type="search" placeholder="Search friends by name..." disabled>
@@ -195,6 +196,23 @@ No friends selected yet.
 <button class="tab active" data-filter="all" disabled>All Friends</button>
 <button class="tab" data-filter="recent" disabled>Recently Added</button>
 <button class="tab" data-filter="selected" disabled>Selected</button>
+</div>
+
+<div class="sort-tools">
+<label>Sort friends
+<select id="sort" disabled>
+<option value="az">Alphabetical: A–Z</option>
+<option value="za">Alphabetical: Z–A</option>
+<option value="newest">Newest first</option>
+<option value="oldest">Oldest first</option>
+</select>
+</label>
+<label>Display information
+<select id="dateDisplay" disabled>
+<option value="show">Show friend dates</option>
+<option value="hide">Hide friend dates</option>
+</select>
+</label>
 </div>
 
 <div class="selection-tools">
@@ -208,7 +226,6 @@ No friends selected yet.
 </div>
 
 <p class="notice">Selecting people does not remove them from Facebook or change your Facebook account.</p>
-
 <button id="export" disabled>Export Selected List</button>
 <button id="clear" class="secondary" disabled>Clear All Selection</button>
 </section>
@@ -308,7 +325,6 @@ return;
 }
 
 const name = value.name;
-
 if (typeof name === "string" && name.trim()) {
 const cleanName = name.trim();
 const timestamp = Number(value.timestamp) || 0;
@@ -316,11 +332,7 @@ const key = cleanName.toLowerCase() + "|" + timestamp;
 
 if (!seen.has(key)) {
 seen.add(key);
-found.push({
-id: key,
-name: cleanName,
-timestamp: timestamp
-});
+found.push({id:key,name:cleanName,timestamp});
 }
 }
 
@@ -331,57 +343,33 @@ walk(data);
 return found;
 }
 
-function getVisibleFriends() {
-const query = $("search").value.toLowerCase().trim();
-
-let items = friends.filter(friend =>
-friend.name.toLowerCase().includes(query)
-);
-
-if (filter === "selected") {
-items = items.filter(friend => selected.has(friend.id));
-}
-
-if (filter === "recent") {
-const recent = Date.now()/1000 - 90*24*60*60;
-items = items.filter(friend => friend.timestamp >= recent);
-}
-
-return items.sort((a,b) => a.name.localeCompare(b.name));
-}
-
 function enableDashboard() {
-$("search").disabled = false;
-$("export").disabled = false;
-$("clear").disabled = false;
-$("selectDisplayed").disabled = false;
-$("deselectDisplayed").disabled = false;
-$("selectAll").disabled = false;
-
-document.querySelectorAll(".tab").forEach(button => {
-button.disabled = false;
+["search","sort","dateDisplay","export","clear","selectDisplayed","deselectDisplayed","selectAll"].forEach(id => {
+$(id).disabled = false;
 });
+document.querySelectorAll(".tab").forEach(button => button.disabled = false);
 }
 
-function loadFriends(newFriends, message) {
+function loadFriends(newFriends,message) {
 friends = newFriends;
 selected.clear();
 filter = "all";
 $("search").value = "";
+$("sort").value = "az";
+$("dateDisplay").value = "show";
 
 document.querySelectorAll(".tab").forEach(button => {
-button.classList.toggle("active", button.dataset.filter === "all");
+button.classList.toggle("active",button.dataset.filter === "all");
 });
 
 enableDashboard();
 $("message").textContent = message;
+$("importSummary").textContent = "Successfully loaded " + friends.length + " friend records.";
 update();
 }
 
-/* Load fictional demonstration data */
-$("sample").addEventListener("click", () => {
-const now = Math.floor(Date.now() / 1000);
-
+$("sample").addEventListener("click",() => {
+const now = Math.floor(Date.now()/1000);
 const sampleNames = [
 ["Alex Morgan",3],
 ["Amina Hassan",12],
@@ -401,14 +389,10 @@ name:person[0],
 timestamp:now - 86400*person[1]
 }));
 
-loadFriends(
-sampleFriends,
-"Sample data loaded: 10 fictional friends. Try searching, selecting and exporting."
-);
+loadFriends(sampleFriends,"Sample data loaded: 10 fictional friends.");
 });
 
-/* Import a real JSON file */
-$("file").addEventListener("change", async event => {
+$("file").addEventListener("change",async event => {
 const file = event.target.files[0];
 if (!file) return;
 
@@ -428,13 +412,46 @@ return;
 }
 
 loadFriends(imported,"Successfully imported " + imported.length + " friends.");
-
-} catch (error) {
+} catch(error) {
 $("message").textContent = "Could not read this file. Please check that it is valid JSON.";
 }
-
 event.target.value = "";
 });
+
+function getVisibleFriends() {
+const query = $("search").value.toLowerCase().trim();
+let items = friends.filter(friend => friend.name.toLowerCase().includes(query));
+
+if (filter === "selected") {
+items = items.filter(friend => selected.has(friend.id));
+}
+
+if (filter === "recent") {
+const cutoff = Date.now()/1000 - 90*86400;
+items = items.filter(friend => friend.timestamp > 0 && friend.timestamp >= cutoff);
+}
+
+const sort = $("sort").value;
+
+if (sort === "az") items.sort((a,b) => a.name.localeCompare(b.name));
+if (sort === "za") items.sort((a,b) => b.name.localeCompare(a.name));
+if (sort === "newest") items.sort((a,b) => b.timestamp - a.timestamp || a.name.localeCompare(b.name));
+if (sort === "oldest") items.sort((a,b) => {
+if (!a.timestamp && !b.timestamp) return a.name.localeCompare(b.name);
+if (!a.timestamp) return 1;
+if (!b.timestamp) return -1;
+return a.timestamp - b.timestamp || a.name.localeCompare(b.name);
+});
+
+return items;
+}
+
+function formatDate(timestamp) {
+if (!timestamp) return "Date unavailable";
+return new Date(timestamp*1000).toLocaleDateString(undefined,{
+year:"numeric",month:"short",day:"numeric"
+});
+}
 
 function update() {
 const items = getVisibleFriends();
@@ -443,10 +460,9 @@ $("total").textContent = friends.length;
 $("selected").textContent = selected.size;
 $("shown").textContent = items.length;
 
-$("selectionSummary").textContent =
-selected.size === 0
+$("selectionSummary").textContent = selected.size === 0
 ? "No friends selected yet."
-: selected.size + " friend(s) selected. You can export your selection as a CSV file.";
+: selected.size + " friend(s) selected. Ready to export.";
 
 $("list").innerHTML = "";
 
@@ -464,7 +480,7 @@ check.type = "checkbox";
 check.checked = selected.has(friend.id);
 check.setAttribute("aria-label","Select " + friend.name);
 
-check.addEventListener("change", () => {
+check.addEventListener("change",() => {
 if (check.checked) selected.add(friend.id);
 else selected.delete(friend.id);
 update();
@@ -474,60 +490,64 @@ const avatar = document.createElement("div");
 avatar.className = "avatar";
 avatar.textContent = friend.name.charAt(0).toUpperCase();
 
+const info = document.createElement("div");
+info.className = "friend-info";
+
 const name = document.createElement("div");
 name.className = "name";
 name.textContent = friend.name;
+info.appendChild(name);
 
-row.append(check,avatar,name);
+if ($("dateDisplay").value === "show") {
+const date = document.createElement("div");
+date.className = "friend-date";
+date.textContent = "Date: " + formatDate(friend.timestamp);
+info.appendChild(date);
+}
+
+row.append(check,avatar,info);
 $("list").appendChild(row);
 });
 }
 
-/* Select all currently displayed friends */
-$("selectDisplayed").addEventListener("click", () => {
-getVisibleFriends().forEach(friend => selected.add(friend.id));
-update();
-$("message").textContent = "All currently displayed friends have been selected.";
-});
-
-/* Deselect currently displayed friends */
-$("deselectDisplayed").addEventListener("click", () => {
-getVisibleFriends().forEach(friend => selected.delete(friend.id));
-update();
-$("message").textContent = "Selections cleared from the currently displayed friends.";
-});
-
-/* Select the entire imported list */
-$("selectAll").addEventListener("click", () => {
-friends.forEach(friend => selected.add(friend.id));
-update();
-$("message").textContent = "All " + friends.length + " friends have been selected.";
-});
-
-/* Search */
 $("search").addEventListener("input",update);
+$("sort").addEventListener("change",update);
+$("dateDisplay").addEventListener("change",update);
 
-/* Filters */
 document.querySelectorAll(".tab").forEach(button => {
 button.addEventListener("click",() => {
 filter = button.dataset.filter;
-
 document.querySelectorAll(".tab").forEach(tab => {
 tab.classList.toggle("active",tab === button);
 });
-
 update();
 });
 });
 
-/* Clear all selections */
+$("selectDisplayed").addEventListener("click",() => {
+getVisibleFriends().forEach(friend => selected.add(friend.id));
+update();
+$("message").textContent = "All displayed friends have been selected.";
+});
+
+$("deselectDisplayed").addEventListener("click",() => {
+getVisibleFriends().forEach(friend => selected.delete(friend.id));
+update();
+$("message").textContent = "Displayed friends have been deselected.";
+});
+
+$("selectAll").addEventListener("click",() => {
+friends.forEach(friend => selected.add(friend.id));
+update();
+$("message").textContent = "All " + friends.length + " friends selected.";
+});
+
 $("clear").addEventListener("click",() => {
 selected.clear();
 update();
 $("message").textContent = "All selections have been cleared.";
 });
 
-/* Export selected names */
 $("export").addEventListener("click",() => {
 if (!selected.size) {
 $("message").textContent = "Select at least one name before exporting.";
@@ -536,32 +556,30 @@ return;
 
 const selectedFriends = friends.filter(friend => selected.has(friend.id));
 const rows = [
-["Friend name"],
-...selectedFriends.map(friend => [friend.name])
+["Friend name","Date"],
+...selectedFriends.map(friend => [
+friend.name,
+friend.timestamp ? formatDate(friend.timestamp) : "Date unavailable"
+])
 ];
 
 const csv = rows.map(row =>
 row.map(value => '"' + String(value).replace(/"/g,'""') + '"').join(",")
 ).join("\r\n");
 
-const blob = new Blob(["\uFEFF" + csv],{
-type:"text/csv;charset=utf-8"
-});
-
+const blob = new Blob(["\uFEFF" + csv],{type:"text/csv;charset=utf-8"});
 const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
 
 link.href = url;
 link.download = "FriendClean-selected-friends.csv";
-
 document.body.appendChild(link);
 link.click();
 link.remove();
 
 setTimeout(() => URL.revokeObjectURL(url),1000);
 
-$("message").textContent =
-"Your CSV export has been prepared with " + selectedFriends.length + " selected friend(s).";
+$("message").textContent = "CSV prepared with " + selectedFriends.length + " selected friends.";
 });
 </script>
 
