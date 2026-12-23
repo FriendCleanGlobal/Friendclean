@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#102b55">
 <meta name="description" content="FriendClean helps you import, organise, search and manage your Facebook friends list privately and easily.">
 <title>FriendClean Global | Organise Your Facebook Connections</title>
+
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -96,6 +97,10 @@ footer a{color:#93c5fd;text-decoration:none}
 .filter-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 .filter-actions button{font-size:13px}
 .results-count{font-size:13px;color:#1e40af;background:#eff6ff;padding:10px 12px;border-radius:10px;margin:12px 0}
+.export-tools{background:#f7faff;border:1px solid #dce8f8;border-radius:14px;padding:17px;margin:15px 0}
+.export-tools h3{color:#12376a;margin:0 0 5px}
+.export-tools p{font-size:13px;color:#64748b}
+.export-tools button{font-size:13px;margin:5px 5px 5px 0}
 @media(max-width:700px){
 .hero{padding:55px 18px}
 .hero h1{font-size:32px}
@@ -106,9 +111,11 @@ footer a{color:#93c5fd;text-decoration:none}
 .sort-tools,.advanced-grid{grid-template-columns:1fr}
 .friend{gap:10px}
 .stats{grid-template-columns:repeat(2,1fr)}
+.export-tools button{width:100%;margin:5px 0}
 }
 </style>
 </head>
+
 <body>
 
 <nav>
@@ -306,7 +313,16 @@ footer a{color:#93c5fd;text-decoration:none}
 </div>
 
 <p class="notice">Selecting people does not remove them from Facebook or change your Facebook account.</p>
-<button id="export" disabled>Export Selected List</button>
+
+<div class="export-tools">
+<h3>Advanced Export Centre</h3>
+<p>Download CSV reports from your imported list. Exports are created on your device and are not sent to FriendClean servers.</p>
+<button id="export" disabled>Export Selected Friends</button>
+<button id="exportAll" disabled>Export All Friends</button>
+<button id="exportDuplicates" disabled>Export Duplicate Names</button>
+<button id="exportMissingDates" disabled>Export Missing Dates</button>
+</div>
+
 <button id="clear" class="secondary" disabled>Clear All Selection</button>
 
 <div class="management-actions">
@@ -432,7 +448,8 @@ return found;
 
 function enableDashboard() {
 [
-"search","sort","dateDisplay","export","clear",
+"search","sort","dateDisplay","export","exportAll",
+"exportDuplicates","exportMissingDates","clear",
 "selectDisplayed","deselectDisplayed","selectAll",
 "removeDuplicates","resetList","dateStatus",
 "selectionStatus","dateFrom","dateTo","clearAdvancedFilters"
@@ -447,7 +464,8 @@ button.disabled = false;
 
 function disableDashboard() {
 [
-"search","sort","dateDisplay","export","clear",
+"search","sort","dateDisplay","export","exportAll",
+"exportDuplicates","exportMissingDates","clear",
 "selectDisplayed","deselectDisplayed","selectAll",
 "removeDuplicates","resetList","dateStatus",
 "selectionStatus","dateFrom","dateTo","clearAdvancedFilters"
@@ -933,21 +951,21 @@ $("message").textContent =
 "Your current list has been reset. You can import another file or try sample data.";
 });
 
-$("export").addEventListener("click",() => {
-if (!selected.size) {
-$("message").textContent = "Select at least one name before exporting.";
+/* ADVANCED CSV EXPORT SYSTEM */
+
+function downloadCSV(records, filename) {
+if (!records.length) {
+$("message").textContent =
+"There are no records available for this export.";
 return;
 }
 
-const selectedFriends = friends.filter(friend =>
-selected.has(friend.id)
-);
-
 const rows = [
-["Friend name","Date"],
-...selectedFriends.map(friend => [
+["Friend name","Date added","Selection status"],
+...records.map(friend => [
 friend.name,
-friend.timestamp ? formatDate(friend.timestamp) : "Date unavailable"
+friend.timestamp ? formatDate(friend.timestamp) : "Date unavailable",
+selected.has(friend.id) ? "Selected" : "Not selected"
 ])
 ];
 
@@ -965,7 +983,7 @@ const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
 
 link.href = url;
-link.download = "FriendClean-selected-friends.csv";
+link.download = filename;
 
 document.body.appendChild(link);
 link.click();
@@ -974,7 +992,43 @@ link.remove();
 setTimeout(() => URL.revokeObjectURL(url),1000);
 
 $("message").textContent =
-"CSV prepared with " + selectedFriends.length + " selected friends.";
+"CSV prepared successfully with " + records.length + " record(s).";
+}
+
+// 1. Export selected friends
+$("export").addEventListener("click",() => {
+const records = friends.filter(friend =>
+selected.has(friend.id)
+);
+
+downloadCSV(records,"FriendClean-selected-friends.csv");
+});
+
+// 2. Export all friends
+$("exportAll").addEventListener("click",() => {
+downloadCSV(friends,"FriendClean-all-friends.csv");
+});
+
+// 3. Export records belonging to duplicate-name groups
+$("exportDuplicates").addEventListener("click",() => {
+const duplicateIds = new Set(
+getDuplicateGroups().flat().map(friend => friend.id)
+);
+
+const records = friends.filter(friend =>
+duplicateIds.has(friend.id)
+);
+
+downloadCSV(records,"FriendClean-duplicate-names.csv");
+});
+
+// 4. Export friends with missing dates
+$("exportMissingDates").addEventListener("click",() => {
+const records = friends.filter(friend =>
+!friend.timestamp || friend.timestamp <= 0
+);
+
+downloadCSV(records,"FriendClean-missing-dates.csv");
 });
 
 disableDashboard();
