@@ -42,7 +42,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .secondary{background:#e7edf7;color:#172033}
 .danger{background:#fee2e2;color:#991b1b}
 input[type=file]{display:none}
-input[type=search],select{width:100%;padding:13px;border:1px solid #cbdaf0;border-radius:12px;font-size:16px;margin:12px 0;background:#fff;color:#172554}
+input[type=search],input[type=date],select{width:100%;padding:13px;border:1px solid #cbdaf0;border-radius:12px;font-size:16px;margin:12px 0;background:#fff;color:#172554}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .stat{background:#eaf3ff;padding:18px 8px;text-align:center;border-radius:14px}
 .stat strong{display:block;color:#1769d2;font-size:25px}
@@ -72,8 +72,8 @@ footer a{color:#93c5fd;text-decoration:none}
 .selection-tools{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
 .selection-tools button{font-size:13px;padding:11px 14px}
 .sort-tools{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-.sort-tools label{font-size:13px;font-weight:bold;color:#334155}
-.sort-tools select{margin:6px 0 0}
+.sort-tools label,.advanced-grid label{font-size:13px;font-weight:bold;color:#334155}
+.sort-tools select,.advanced-grid select,.advanced-grid input{margin:6px 0 0}
 .manage-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .manage-heading .notice{margin:0}
 #list{margin-top:12px}
@@ -84,6 +84,14 @@ footer a{color:#93c5fd;text-decoration:none}
 .duplicate-panel strong{color:#9a3412}
 .management-actions{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
 .management-actions button{font-size:13px}
+.advanced-panel{background:#f7faff;border:1px solid #dce8f8;border-radius:14px;padding:17px;margin:18px 0}
+.advanced-panel h3{color:#12376a;margin:0 0 5px}
+.advanced-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:12px 0}
+.advanced-grid label{display:block}
+.advanced-grid select,.advanced-grid input{display:block;width:100%;padding:12px;border:1px solid #cbdaf0;border-radius:10px;background:#fff;color:#172554;font-size:15px}
+.filter-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.filter-actions button{font-size:13px}
+.results-count{font-size:13px;color:#1e40af;background:#eff6ff;padding:10px 12px;border-radius:10px;margin:12px 0}
 @media(max-width:700px){
 .hero{padding:55px 18px}
 .hero h1{font-size:32px}
@@ -91,7 +99,7 @@ footer a{color:#93c5fd;text-decoration:none}
 .nav-links{gap:12px}
 .card{padding:19px}
 .selection-tools button{flex:1 1 140px}
-.sort-tools{grid-template-columns:1fr}
+.sort-tools,.advanced-grid{grid-template-columns:1fr}
 .friend{gap:10px}
 .stats{grid-template-columns:repeat(2,1fr)}
 }
@@ -237,6 +245,43 @@ footer a{color:#93c5fd;text-decoration:none}
 </label>
 </div>
 
+<div class="advanced-panel">
+<h3>Advanced Filters</h3>
+<p class="notice">Narrow your list using friend dates and selection status. These filters work together with your search and sorting options.</p>
+
+<div class="advanced-grid">
+<label>Date status
+<select id="dateStatus" disabled>
+<option value="all">All date records</option>
+<option value="hasDate">Has a date</option>
+<option value="noDate">Missing date</option>
+</select>
+</label>
+
+<label>Selection status
+<select id="selectionStatus" disabled>
+<option value="all">All friends</option>
+<option value="selected">Selected friends</option>
+<option value="unselected">Unselected friends</option>
+</select>
+</label>
+
+<label>Added on or after
+<input type="date" id="dateFrom" disabled>
+</label>
+
+<label>Added on or before
+<input type="date" id="dateTo" disabled>
+</label>
+</div>
+
+<div class="filter-actions">
+<button type="button" id="clearAdvancedFilters" class="secondary" disabled>Clear Advanced Filters</button>
+</div>
+
+<div class="results-count" id="resultsCount" aria-live="polite">Showing 0 of 0 records.</div>
+</div>
+
 <div class="selection-tools">
 <button type="button" id="selectDisplayed" disabled>Select Displayed</button>
 <button type="button" id="deselectDisplayed" class="secondary" disabled>Deselect Displayed</button>
@@ -374,16 +419,10 @@ return found;
 
 function enableDashboard() {
 [
-"search",
-"sort",
-"dateDisplay",
-"export",
-"clear",
-"selectDisplayed",
-"deselectDisplayed",
-"selectAll",
-"removeDuplicates",
-"resetList"
+"search","sort","dateDisplay","export","clear",
+"selectDisplayed","deselectDisplayed","selectAll",
+"removeDuplicates","resetList","dateStatus",
+"selectionStatus","dateFrom","dateTo","clearAdvancedFilters"
 ].forEach(id => {
 $(id).disabled = false;
 });
@@ -395,16 +434,10 @@ button.disabled = false;
 
 function disableDashboard() {
 [
-"search",
-"sort",
-"dateDisplay",
-"export",
-"clear",
-"selectDisplayed",
-"deselectDisplayed",
-"selectAll",
-"removeDuplicates",
-"resetList"
+"search","sort","dateDisplay","export","clear",
+"selectDisplayed","deselectDisplayed","selectAll",
+"removeDuplicates","resetList","dateStatus",
+"selectionStatus","dateFrom","dateTo","clearAdvancedFilters"
 ].forEach(id => {
 $(id).disabled = true;
 });
@@ -414,15 +447,23 @@ button.disabled = true;
 });
 }
 
+function resetFilterControls() {
+$("search").value = "";
+$("sort").value = "az";
+$("dateDisplay").value = "show";
+$("dateStatus").value = "all";
+$("selectionStatus").value = "all";
+$("dateFrom").value = "";
+$("dateTo").value = "";
+}
+
 function loadFriends(newFriends,message) {
 friends = newFriends;
 selected.clear();
 filter = "all";
 lastImportedAt = new Date();
 
-$("search").value = "";
-$("sort").value = "az";
-$("dateDisplay").value = "show";
+resetFilterControls();
 
 document.querySelectorAll(".tab").forEach(button => {
 button.classList.toggle("active",button.dataset.filter === "all");
@@ -567,6 +608,48 @@ friend.timestamp > 0 && friend.timestamp >= cutoff
 );
 }
 
+/* Advanced date-presence filter */
+const dateStatus = $("dateStatus").value;
+
+if (dateStatus === "hasDate") {
+items = items.filter(friend => friend.timestamp > 0);
+}
+
+if (dateStatus === "noDate") {
+items = items.filter(friend => !friend.timestamp || friend.timestamp <= 0);
+}
+
+/* Advanced selection filter */
+const selectionStatus = $("selectionStatus").value;
+
+if (selectionStatus === "selected") {
+items = items.filter(friend => selected.has(friend.id));
+}
+
+if (selectionStatus === "unselected") {
+items = items.filter(friend => !selected.has(friend.id));
+}
+
+/* Date range filtering */
+const fromValue = $("dateFrom").value;
+const toValue = $("dateTo").value;
+
+if (fromValue) {
+const fromDate = new Date(fromValue + "T00:00:00").getTime()/1000;
+
+items = items.filter(friend =>
+friend.timestamp > 0 && friend.timestamp >= fromDate
+);
+}
+
+if (toValue) {
+const toDate = new Date(toValue + "T23:59:59").getTime()/1000;
+
+items = items.filter(friend =>
+friend.timestamp > 0 && friend.timestamp <= toDate
+);
+}
+
 const sort = $("sort").value;
 
 if (sort === "az") {
@@ -620,6 +703,9 @@ $("selectionSummary").textContent = selected.size === 0
 ? "No friends selected yet."
 : selected.size + " friend(s) selected. Ready to export.";
 
+$("resultsCount").textContent =
+"Showing " + items.length + " of " + friends.length + " records.";
+
 updateImportInformation();
 updateDuplicateInformation();
 
@@ -627,7 +713,7 @@ $("list").innerHTML = "";
 
 if (!items.length) {
 $("list").innerHTML =
-"<div class='empty-state'>No matching friends found.</div>";
+"<div class='empty-state'>No matching friends found. Try changing or clearing your filters.</div>";
 return;
 }
 
@@ -674,9 +760,25 @@ $("list").appendChild(row);
 });
 }
 
+/* Search, sorting and display controls */
 $("search").addEventListener("input",update);
 $("sort").addEventListener("change",update);
 $("dateDisplay").addEventListener("change",update);
+
+/* Advanced filter controls */
+["dateStatus","selectionStatus","dateFrom","dateTo"].forEach(id => {
+$(id).addEventListener("change",update);
+});
+
+$("clearAdvancedFilters").addEventListener("click",() => {
+$("dateStatus").value = "all";
+$("selectionStatus").value = "all";
+$("dateFrom").value = "";
+$("dateTo").value = "";
+
+update();
+$("message").textContent = "Advanced filters cleared.";
+});
 
 document.querySelectorAll(".tab").forEach(button => {
 button.addEventListener("click",() => {
@@ -690,6 +792,7 @@ update();
 });
 });
 
+/* Bulk selection uses the currently displayed results */
 $("selectDisplayed").addEventListener("click",() => {
 getVisibleFriends().forEach(friend => {
 selected.add(friend.id);
@@ -721,6 +824,7 @@ update();
 $("message").textContent = "All selections have been cleared.";
 });
 
+/* Duplicate removal */
 $("removeDuplicates").addEventListener("click",() => {
 const duplicateCount = getDuplicateCount();
 
@@ -765,6 +869,7 @@ $("message").textContent =
 friends.length + " records remain.";
 });
 
+/* Reset imported list */
 $("resetList").addEventListener("click",() => {
 if (!friends.length) return;
 
@@ -779,9 +884,7 @@ selected.clear();
 filter = "all";
 lastImportedAt = null;
 
-$("search").value = "";
-$("sort").value = "az";
-$("dateDisplay").value = "show";
+resetFilterControls();
 $("file").value = "";
 
 document.querySelectorAll(".tab").forEach(button => {
@@ -795,6 +898,7 @@ $("message").textContent =
 "Your current list has been reset. You can import another file or try sample data.";
 });
 
+/* CSV export */
 $("export").addEventListener("click",() => {
 if (!selected.size) {
 $("message").textContent = "Select at least one name before exporting.";
@@ -838,6 +942,10 @@ setTimeout(() => URL.revokeObjectURL(url),1000);
 $("message").textContent =
 "CSV prepared with " + selectedFriends.length + " selected friends.";
 });
+
+/* Initial page state */
+disableDashboard();
+update();
 </script>
 
 <script src="payments.js"></script>
