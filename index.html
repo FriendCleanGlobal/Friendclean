@@ -5,63 +5,212 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#102b55">
-<title>FriendClean - Manage Your Connections</title>
+<meta name="description" content="FriendClean helps you import, organise, search and manage your Facebook friends list privately and easily.">
+<title>FriendClean Global | Organise Your Facebook Connections</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 body {
   margin: 0;
-  background: #f1f5fb;
+  background: #f4f7fc;
   color: #172554;
   font-family: Arial, sans-serif;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-header {
-  background: linear-gradient(135deg, #102b55, #1769d2);
-  color: white;
-  padding: 55px 20px;
-  text-align: center;
-  border-radius: 0 0 28px 28px;
+a {
+  color: inherit;
 }
 
-header h1 {
-  margin: 0;
-  font-size: 38px;
+nav {
+  background: #ffffff;
+  padding: 15px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  box-shadow: 0 2px 12px rgba(0,0,0,.05);
+}
+
+.brand {
+  color: #12376a;
+  font-size: 21px;
   font-weight: 800;
-  letter-spacing: -1px;
+  text-decoration: none;
 }
 
-header p {
+.nav-links {
+  display: flex;
+  gap: 17px;
+  flex-wrap: wrap;
+}
+
+.nav-links a {
+  color: #334155;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.nav-links a:hover {
+  color: #1769d2;
+}
+
+.hero {
+  background: linear-gradient(135deg,#102b55,#1769d2);
+  color: white;
+  text-align: center;
+  padding: 75px 20px 85px;
+  border-radius: 0 0 30px 30px;
+}
+
+.hero-label {
+  display: inline-block;
+  background: rgba(255,255,255,.13);
+  padding: 7px 15px;
+  border-radius: 30px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  font-weight: bold;
+}
+
+.hero h1 {
+  max-width: 780px;
+  margin: 22px auto 15px;
+  font-size: 43px;
+  line-height: 1.2;
+}
+
+.hero p {
+  max-width: 650px;
+  margin: 0 auto 25px;
   color: #e0edff;
-  font-size: 16px;
-  margin: 9px 0 0;
+  font-size: 17px;
+}
+
+.button {
+  display: inline-block;
+  background: #ffffff;
+  color: #12376a;
+  padding: 14px 23px;
+  border-radius: 11px;
+  text-decoration: none;
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: #1769d2;
+  color: white;
+}
+
+.button:hover {
+  opacity: .9;
 }
 
 main {
-  max-width: 850px;
-  margin: 30px auto;
-  padding: 0 16px;
+  max-width: 1050px;
+  margin: 35px auto;
+  padding: 0 17px;
+}
+
+.section-heading {
+  text-align: center;
+  margin: 45px 0 23px;
+}
+
+.section-heading h2 {
+  color: #12376a;
+  font-size: 27px;
+  margin-bottom: 7px;
+}
+
+.section-heading p {
+  color: #64748b;
+  max-width: 650px;
+  margin: auto;
 }
 
 .card {
   background: white;
   padding: 25px;
-  border-radius: 20px;
+  border-radius: 18px;
   margin-bottom: 22px;
-  box-shadow: 0 8px 28px rgba(20, 50, 90, 0.07);
+  box-shadow: 0 8px 28px rgba(20,50,90,.06);
   border: 1px solid #e7edf6;
 }
 
-h2 {
+.card h2 {
   color: #12376a;
   font-size: 21px;
-  font-weight: 750;
-  margin: 0 0 13px;
+  margin: 0 0 12px;
 }
 
-button, .upload {
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 17px;
+}
+
+.feature {
+  background: white;
+  padding: 23px;
+  border-radius: 16px;
+  border: 1px solid #e3ebf6;
+}
+
+.feature-icon {
+  font-size: 28px;
+}
+
+.feature h3 {
+  color: #12376a;
+  margin: 9px 0;
+}
+
+.feature p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}
+
+.steps {
+  counter-reset: step;
+}
+
+.step {
+  padding: 14px 0;
+  border-bottom: 1px solid #edf1f7;
+}
+
+.step:last-child {
+  border-bottom: none;
+}
+
+.step strong {
+  color: #12376a;
+}
+
+.notice {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.small {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.upload, button {
   background: #1769d2;
   color: white;
   border: none;
@@ -77,10 +226,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-button:active, .upload:active {
-  transform: scale(.98);
-}
-
 .secondary {
   background: #e7edf7;
   color: #172033;
@@ -91,7 +236,9 @@ button:active, .upload:active {
   color: white;
 }
 
-input[type=file] { display: none; }
+input[type=file] {
+  display: none;
+}
 
 input[type=search] {
   width: 100%;
@@ -104,7 +251,7 @@ input[type=search] {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3,1fr);
   gap: 10px;
 }
 
@@ -155,8 +302,6 @@ input[type=search] {
   flex-wrap: wrap;
 }
 
-.friend:last-child { border-bottom: 1px solid #e4edfa; }
-
 .friend input {
   width: 19px;
   height: 19px;
@@ -179,78 +324,256 @@ input[type=search] {
   overflow-wrap: anywhere;
 }
 
-.notice {
-  font-size: 13px;
-  line-height: 1.6;
-  color: #64748b;
-}
-
-.small {
-  font-size: 13px;
-  color: #64748b;
-}
-
 #message {
   font-size: 14px;
   color: #475569;
   margin-top: 12px;
 }
 
+.pricing {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 15px;
+}
+
+.price-card {
+  background: white;
+  border: 1px solid #dce6f4;
+  border-radius: 16px;
+  padding: 23px;
+}
+
+.price-card h3 {
+  color: #12376a;
+}
+
+.price {
+  color: #1769d2;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.price-card p {
+  font-size: 13px;
+  color: #64748b;
+}
+
+details {
+  background: white;
+  padding: 17px;
+  border: 1px solid #e3ebf6;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+summary {
+  cursor: pointer;
+  color: #12376a;
+  font-weight: bold;
+}
+
+details p {
+  color: #64748b;
+  font-size: 14px;
+}
+
 footer {
   background: #102b55;
   color: #dbeafe;
   text-align: center;
-  padding: 30px 15px;
-  margin-top: 35px;
-  font-size: 12px;
+  padding: 35px 15px;
+  margin-top: 45px;
+  font-size: 13px;
 }
 
-footer a { color: #93c5fd; }
+footer a {
+  color: #93c5fd;
+  text-decoration: none;
+}
 
-@media (max-width: 600px) {
-  header { padding: 40px 15px; }
-  header h1 { font-size: 32px; }
-  .card { padding: 19px; }
-  .stats { gap: 6px; }
-  .stat strong { font-size: 21px; }
-  button, .upload { max-width: 100%; }
+@media(max-width:700px) {
+  .hero {
+    padding: 55px 18px;
+  }
+
+  .hero h1 {
+    font-size: 32px;
+  }
+
+  .grid,
+  .pricing {
+    grid-template-columns: 1fr;
+  }
+
+  .nav-links {
+    gap: 12px;
+  }
+
+  .card {
+    padding: 19px;
+  }
 }
 </style>
 </head>
 
 <body>
 
-<header>
-  <h1>FriendClean</h1>
-  <p>Take control of your social connections.</p>
+<nav>
+  <a class="brand" href="#">FriendClean Global</a>
+
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#guide">How It Works</a>
+    <a href="#import">Get Started</a>
+    <a href="#premium">Premium</a>
+    <a href="#faq">FAQ</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <span class="hero-label">WELCOME TO FRIENDCLEAN GLOBAL</span>
+
+  <h1>Take Control of Your Facebook Connections.</h1>
+
+  <p>
+    A simple way to import, organise, search and review
+    your Facebook friends list.
+  </p>
+
+  <a class="button" href="#import">Get Started</a>
+
+  <p class="small" style="color:#dbeafe;margin-top:18px;">
+    Simple to use. Privacy-conscious. Designed for you.
+  </p>
 </header>
 
 <main>
 
-<section class="card">
+<section id="features">
+  <div class="section-heading">
+    <h2>Organise Your Connections With Ease</h2>
+    <p>
+      FriendClean gives you useful tools to review and organise
+      your imported Facebook friends list.
+    </p>
+  </div>
+
+  <div class="grid">
+    <div class="feature">
+      <div class="feature-icon">📥</div>
+      <h3>Import Your List</h3>
+      <p>
+        Import a supported JSON friends file from your
+        downloaded Facebook information.
+      </p>
+    </div>
+
+    <div class="feature">
+      <div class="feature-icon">🔎</div>
+      <h3>Search and Review</h3>
+      <p>
+        Search names, review your list and find the
+        connections you want to examine.
+      </p>
+    </div>
+
+    <div class="feature">
+      <div class="feature-icon">📋</div>
+      <h3>Export Your Selection</h3>
+      <p>
+        Select friends and export your selected names
+        into a CSV file.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="guide">
+  <div class="section-heading">
+    <h2>How FriendClean Works</h2>
+    <p>Follow these simple steps to get started.</p>
+  </div>
+
+  <div class="card steps">
+    <div class="step">
+      <strong>Step 1: Download your Facebook information</strong>
+      <p class="notice">
+        Open Facebook and go to Settings and privacy,
+        then Accounts Center. Find Your information and
+        permissions, then Download your information.
+        Choose the Facebook profile and select the
+        friends and followers information if available.
+      </p>
+    </div>
+
+    <div class="step">
+      <strong>Step 2: Choose your download settings</strong>
+      <p class="notice">
+        Choose a JSON download format and an appropriate
+        date range. Request the download and wait for
+        Facebook to prepare your file.
+      </p>
+    </div>
+
+    <div class="step">
+      <strong>Step 3: Locate your friends JSON file</strong>
+      <p class="notice">
+        If Facebook gives you a ZIP file, extract it first.
+        Look inside the friends_and_followers folder for
+        the relevant friends JSON file.
+      </p>
+    </div>
+
+    <div class="step">
+      <strong>Step 4: Import into FriendClean</strong>
+      <p class="notice">
+        Select the JSON file using the Import Friends
+        button below. Your browser will process the file.
+      </p>
+    </div>
+
+    <p class="notice">
+      Facebook may change the names and layout of its
+      download settings. Follow the options shown in
+      your own Facebook account.
+    </p>
+  </div>
+</section>
+
+<section class="card" id="import">
   <h2>Import Your Facebook Friends</h2>
+
   <p class="notice">
-    Select the friends JSON file from your downloaded Facebook information.
-    Your data is processed in this browser.
+    Select the friends JSON file from your downloaded
+    Facebook information. Extract ZIP downloads first.
+    Your imported data is processed in this browser.
   </p>
 
   <label class="upload" for="file">Import Friends List</label>
   <input id="file" type="file" accept=".json,application/json">
+
   <p id="message">No friends list imported yet.</p>
 </section>
 
-<section class="card">
+<section class="card" id="dashboard">
   <h2>Your Dashboard</h2>
+
+  <p class="notice">
+    Your list statistics will appear here after importing
+    your friends file.
+  </p>
 
   <div class="stats">
     <div class="stat">
       <strong id="total">0</strong>
       <span>Total friends</span>
     </div>
+
     <div class="stat">
       <strong id="selected">0</strong>
       <span>Selected</span>
     </div>
+
     <div class="stat">
       <strong id="shown">0</strong>
       <span>Displayed</span>
@@ -258,8 +581,8 @@ footer a { color: #93c5fd; }
   </div>
 </section>
 
-<section class="card">
-  <h2>Manage Connections</h2>
+<section class="card" id="manage">
+  <h2>Manage Your Connections</h2>
 
   <input id="search" type="search"
     placeholder="Search friends by name..." disabled>
@@ -275,58 +598,149 @@ footer a { color: #93c5fd; }
   </div>
 
   <p class="notice">
-    Select the people you want to review. Selection does not remove anyone from Facebook.
+    Selecting people does not remove them from Facebook
+    or change your Facebook account.
   </p>
 
   <button id="export" disabled>Export Selected List</button>
   <button id="clear" class="secondary" disabled>Clear Selection</button>
 </section>
 
-<section class="card" id="premium">
-  <h2>⭐ FriendClean Premium</h2>
-  <p>Take your friends-list management to the next level.</p>
-
-  <div class="friend">
-    <strong>Free Plan</strong>
-    <p class="small">Basic importing, searching and selecting friends.</p>
-    <strong>KSh 0</strong>
+<section id="premium">
+  <div class="section-heading">
+    <h2>FriendClean Premium</h2>
+    <p>
+      Explore our subscription plans as we develop
+      additional tools for managing your connections.
+    </p>
   </div>
 
-  <div class="friend">
-    <strong>Premium Monthly</strong>
-    <p class="small">Advanced filters, duplicate detection and detailed reports.</p>
-    <strong>KSh 799/month</strong>
-    <button type="button" onclick="startPayment('monthly','KES')">
-      Choose Monthly
-    </button>
+  <div class="pricing">
+
+    <div class="price-card">
+      <h3>Free</h3>
+      <div class="price">KSh 0</div>
+      <p>Basic friends-list management.</p>
+      <p>Import supported JSON files.</p>
+      <p>Search and select names.</p>
+      <p>Export selected names.</p>
+    </div>
+
+    <div class="price-card">
+      <h3>Premium Monthly</h3>
+      <div class="price">KSh 799</div>
+      <p>Per month.</p>
+      <p>For customers choosing monthly access.</p>
+      <button type="button"
+        onclick="startPayment('monthly','KES')">
+        Choose Monthly
+      </button>
+    </div>
+
+    <div class="price-card">
+      <h3>Premium Annual</h3>
+      <div class="price">KSh 5,299</div>
+      <p>Per year.</p>
+      <p>For customers choosing annual access.</p>
+      <button type="button"
+        onclick="startPayment('annual','KES')">
+        Choose Annual
+      </button>
+    </div>
+
   </div>
 
-  <div class="friend">
-    <strong>Premium Annual</strong>
-    <p class="small">Enjoy premium features at a discounted yearly price.</p>
-    <strong>KSh 5,299/year</strong>
-    <button type="button" onclick="startPayment('annual','KES')">
-      Choose Annual
-    </button>
-  </div>
+  <p class="notice" style="text-align:center;margin-top:15px;">
+    Additional Premium benefits and subscription access
+    controls must be completed and verified before
+    Premium subscriptions are advertised as fully available.
+  </p>
 </section>
 
 <section class="card">
   <h2>Your Privacy Matters</h2>
+
   <p class="notice">
-    FriendClean processes imported files locally in your browser.
-    It does not send your friends list to a FriendClean server.
-    Do not share your Facebook password or login details.
+    FriendClean processes imported friends files locally
+    in your browser. The current import tool does not send
+    your friends list to a FriendClean server.
   </p>
+
+  <p class="notice">
+    Never share your Facebook password, login details
+    or account recovery codes with FriendClean.
+  </p>
+
+  <p class="notice">
+    Only import information that belongs to you or that
+    you are authorised to process. Review Facebook's
+    terms and privacy settings when downloading your data.
+  </p>
+</section>
+
+<section id="faq">
+  <div class="section-heading">
+    <h2>Frequently Asked Questions</h2>
+    <p>Some useful information before you get started.</p>
+  </div>
+
+  <details>
+    <summary>What is FriendClean?</summary>
+    <p>
+      FriendClean is a browser-based tool designed to
+      help users import, search, select and export
+      names from a supported Facebook friends file.
+    </p>
+  </details>
+
+  <details>
+    <summary>Does FriendClean need my Facebook password?</summary>
+    <p>
+      No. FriendClean does not require your Facebook
+      password. You download your information directly
+      from Facebook and import the supported file.
+    </p>
+  </details>
+
+  <details>
+    <summary>Does importing remove friends from Facebook?</summary>
+    <p>
+      No. Importing and selecting names in FriendClean
+      does not unfriend anyone or modify your Facebook account.
+    </p>
+  </details>
+
+  <details>
+    <summary>Why must I extract a ZIP file?</summary>
+    <p>
+      Facebook may provide your information in a ZIP
+      archive. Extract it first, then select the relevant
+      JSON file inside the archive.
+    </p>
+  </details>
+
+  <details>
+    <summary>Where can I get help?</summary>
+    <p>
+      Contact our support team using the email address
+      provided in the footer.
+    </p>
+  </details>
 </section>
 
 </main>
 
 <footer>
-  FriendClean © 2026 | Built for a cleaner social experience.
-  <br>
-  <a href="privacy.html">Privacy Policy</a> |
-  <a href="mailto:jacobpaul6922@gmail.com">Contact Support</a>
+  <strong>FriendClean Global</strong>
+  <p>Organise your connections with confidence.</p>
+
+  <p>
+    <a href="privacy.html">Privacy Policy</a>
+    |
+    <a href="mailto:jacobpaul6922@gmail.com">Contact Support</a>
+  </p>
+
+  <p>© 2026 FriendClean Global. All rights reserved.</p>
 </footer>
 
 <script>
@@ -351,10 +765,13 @@ function extractFriends(data) {
     const name = value.name;
 
     if (typeof name === "string" && name.trim()) {
-      const key = name.trim().toLowerCase() + "|" + (value.timestamp || "");
+      const key =
+        name.trim().toLowerCase() + "|" +
+        (value.timestamp || "");
 
       if (!seen.has(key)) {
         seen.add(key);
+
         found.push({
           name: name.trim(),
           timestamp: Number(value.timestamp) || 0
@@ -423,7 +840,9 @@ function update() {
   }
 
   if (filter === "recent") {
-    const recent = Date.now() / 1000 - 90 * 24 * 60 * 60;
+    const recent =
+      Date.now() / 1000 - 90 * 24 * 60 * 60;
+
     items = items.filter(f => f.timestamp >= recent);
   }
 
@@ -452,6 +871,7 @@ function update() {
     check.addEventListener("change", () => {
       if (check.checked) selected.add(f.name);
       else selected.delete(f.name);
+
       update();
     });
 
