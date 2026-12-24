@@ -1,7 +1,17 @@
 
 const PAYMENT_API = "https://friendclean-payments.jacobpaul6922.workers.dev";
 
-async function startPayment(plan, currency = "KES") {
+async function startPayment(plan) {
+  const plans = {
+    monthly: 79900,
+    annual: 529900
+  };
+
+  if (!Object.prototype.hasOwnProperty.call(plans, plan)) {
+    alert("Invalid subscription plan.");
+    return;
+  }
+
   const email = prompt("Enter your email address:");
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -16,32 +26,21 @@ async function startPayment(plan, currency = "KES") {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        plan,
+        plan: plan,
         email: email.trim()
       })
     });
 
-    const responseText = await response.text();
+    const data = await response.json();
 
-    let data;
-
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      throw new Error(
-        `Server returned an invalid response (HTTP ${response.status}).`
-      );
+    if (!response.ok || !data.success || !data.authorization_url) {
+      throw new Error(data.error || "Payment initialization failed.");
     }
 
-    if (!response.ok || !data.authorization_url) {
-      throw new Error(
-        data.error || data.message || "Payment could not be started."
-      );
-    }
-
-    window.location.href = data.authorization_url;
+    window.location.assign(data.authorization_url);
 
   } catch (error) {
+    console.error("FriendClean payment error:", error);
     alert("Payment error: " + error.message);
   }
 }
