@@ -214,7 +214,6 @@ export default {
             body: JSON.stringify({
               email,
               amount,
-              currency: CURRENCY,
               callback_url: APP_CALLBACK,
               metadata: {
                 app: "FriendClean",
@@ -384,7 +383,8 @@ export default {
             startDate = oldExpiry;
           }
 
-          oldTokenHash = oldSubscription.session_token_hash || null;
+          oldTokenHash =
+            oldSubscription.session_token_hash || null;
         }
 
         const expires = addMonths(
@@ -395,7 +395,6 @@ export default {
         const membershipToken = createToken();
         const tokenHash = await hashToken(membershipToken);
 
-        // Invalidate the previous membership token on renewal.
         if (oldTokenHash) {
           await env.FRIENDCLEAN.delete(
             `session:${oldTokenHash}`
@@ -426,8 +425,6 @@ export default {
           JSON.stringify(subscription)
         );
 
-        // Keep the token with the payment record so a repeated
-        // verification can return the same membership credential.
         await env.FRIENDCLEAN.put(
           `payment:${reference}`,
           JSON.stringify({
