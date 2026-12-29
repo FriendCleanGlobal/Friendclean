@@ -214,6 +214,7 @@ export default {
             body: JSON.stringify({
               email,
               amount,
+              currency: CURRENCY,
               callback_url: APP_CALLBACK,
               metadata: {
                 app: "FriendClean",
