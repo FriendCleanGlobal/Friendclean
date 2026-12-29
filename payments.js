@@ -14,37 +14,42 @@ const PLANS = {
   }
 };
 
-async function startPayment(plan) {
-  const paymentMessage = document.getElementById("paymentMessage");
+window.startPayment = async function(plan) {
+  const message = document.getElementById("paymentMessage");
 
-  if (!PLANS[plan]) {
-    paymentMessage.textContent = "Invalid subscription plan.";
+  if (!message) {
+    alert("FriendClean payment section could not be found.");
     return;
   }
 
   const selectedPlan = PLANS[plan];
 
-  let email = prompt("Enter your email address for your FriendClean subscription:");
-
-  if (!email) {
-    paymentMessage.textContent = "Payment cancelled. Email is required.";
+  if (!selectedPlan) {
+    message.textContent = "Invalid subscription plan.";
     return;
   }
 
-  email = email.trim().toLowerCase();
+  const email = prompt(
+    "Enter your email address for your FriendClean subscription:"
+  );
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    paymentMessage.textContent = "Please enter a valid email address.";
+  if (!email) {
+    message.textContent = "Payment cancelled.";
+    return;
+  }
+
+  const cleanEmail = email.trim().toLowerCase();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    message.textContent = "Please enter a valid email address.";
     return;
   }
 
   const buttons = document.querySelectorAll("#premium button");
 
-  buttons.forEach(button => {
-    button.disabled = true;
-  });
+  buttons.forEach(button => button.disabled = true);
 
-  paymentMessage.textContent = "Connecting securely to Paystack...";
+  message.textContent = "Connecting securely to Paystack...";
 
   try {
     const response = await fetch(API_URL + "/initialize", {
@@ -53,7 +58,7 @@ async function startPayment(plan) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        email: email,
+        email: cleanEmail,
         plan: plan,
         amount: selectedPlan.amount,
         currency: "KES"
@@ -66,27 +71,23 @@ async function startPayment(plan) {
       throw new Error(
         result.error ||
         result.message ||
-        "Paystack could not initialize your payment."
+        "Payment initialization failed."
       );
     }
 
     if (!result.authorization_url) {
-      throw new Error("Paystack did not return a checkout link.");
+      throw new Error("Paystack did not provide a checkout URL.");
     }
 
-    paymentMessage.textContent =
-      "Payment session created. Redirecting to secure checkout...";
+    message.textContent = "Redirecting to secure Paystack checkout...";
 
-    window.location.href = result.authorization_url;
+    window.location.assign(result.authorization_url);
 
   } catch (error) {
-    console.error("FriendClean payment error:", error);
+    console.error("FriendClean checkout error:", error);
 
-    paymentMessage.textContent =
-      "Payment could not start: " + error.message;
+    message.textContent = "Checkout error: " + error.message;
 
-    buttons.forEach(button => {
-      button.disabled = false;
-    });
+    buttons.forEach(button => button.disabled = false);
   }
-}
+};
