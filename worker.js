@@ -83,7 +83,9 @@ export default {
 
     if (request.method === "OPTIONS") {
       if (origin !== APP_ORIGIN) {
-        return json({ error: "Origin not allowed" }, 403, headers);
+        return json({
+          error: "Origin not allowed"
+        }, 403, headers);
       }
 
       return new Response(null, {
@@ -93,7 +95,9 @@ export default {
     }
 
     if (origin !== APP_ORIGIN) {
-      return json({ error: "Origin not allowed" }, 403, headers);
+      return json({
+        error: "Origin not allowed"
+      }, 403, headers);
     }
 
     if (!env.FRIENDCLEAN) {
@@ -163,6 +167,8 @@ export default {
         }, 200, headers);
 
       } catch (error) {
+        console.error("Membership status error:", error);
+
         return json({
           success: false,
           active: false,
@@ -175,6 +181,7 @@ export default {
     if (path === "/initialize" && request.method === "POST") {
       if (!env.PAYSTACK_SECRET_KEY) {
         return json({
+          success: false,
           error: "Payment configuration missing"
         }, 500, headers);
       }
@@ -186,6 +193,7 @@ export default {
           body = await request.json();
         } catch {
           return json({
+            success: false,
             error: "Invalid request data"
           }, 400, headers);
         }
@@ -199,6 +207,7 @@ export default {
           !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
         ) {
           return json({
+            success: false,
             error: "Invalid plan or email"
           }, 400, headers);
         }
@@ -214,7 +223,7 @@ export default {
             body: JSON.stringify({
               email,
               amount,
-              currency: CURRENCY,
+              currency: "KES",
               callback_url: APP_CALLBACK,
               metadata: {
                 app: "FriendClean",
@@ -225,7 +234,13 @@ export default {
           }
         );
 
-        const result = await payment.json();
+        let result;
+
+        try {
+          result = await payment.json();
+        } catch {
+          result = {};
+        }
 
         if (
           !payment.ok ||
@@ -233,8 +248,22 @@ export default {
           !result.data?.authorization_url ||
           !result.data?.reference
         ) {
+          console.error("Paystack initialization failed:", {
+            http_status: payment.status,
+            message: result.message || "No message returned",
+            currency: CURRENCY,
+            amount,
+            plan
+          });
+
           return json({
-            error: result.message || "Payment initialization failed"
+            success: false,
+            error: result.message ||
+              "Payment initialization failed",
+            paystack_status: payment.status,
+            currency: CURRENCY,
+            plan,
+            amount
           }, 400, headers);
         }
 
@@ -260,8 +289,11 @@ export default {
         }, 200, headers);
 
       } catch (error) {
+        console.error("Payment initialization exception:", error);
+
         return json({
-          error: "Unable to initialize payment"
+          success: false,
+          error: "Unable to initialize payment. Check Worker logs."
         }, 500, headers);
       }
     }
@@ -448,6 +480,8 @@ export default {
         }, 200, headers);
 
       } catch (error) {
+        console.error("Payment verification error:", error);
+
         return json({
           success: false,
           message: "Unable to verify payment"
@@ -456,6 +490,7 @@ export default {
     }
 
     return json({
+      success: false,
       error: "Endpoint not found",
       path
     }, 404, headers);
